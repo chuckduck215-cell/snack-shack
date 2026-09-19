@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snack Shack Kitchen — Orders to Fill</title>
+<meta name="description" content="Every order that comes in, what to grab off the shelf, and what's paid up.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="awning"></div>
+
+<header class="masthead">
+  <h1>🧾 Kitchen</h1>
+  <p class="tag">Orders to fill, and what to grab off the shelf.</p>
+  <nav class="nav">
+    <a href="index.html">Order</a>
+    <a href="kitchen.html" aria-current="page">Kitchen</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="panel paste-box">
+    <h2>Add an order</h2>
+    <p class="hint" style="color:var(--ink-soft);margin:0 0 10px">
+      Open someone's order link and it lands here on its own. Or paste the link
+      or code they sent you:
+    </p>
+    <textarea id="paste-input" rows="3" placeholder="Paste an order link or code here"></textarea>
+    <div class="actions">
+      <button class="btn mint" id="paste-btn">Add order</button>
+    </div>
+  </section>
+
+  <section class="panel" id="prep-panel" hidden>
+    <h2>Shelf list 🛒</h2>
+    <p class="hint" style="color:var(--ink-soft);margin:0 0 10px">
+      Everything the open orders add up to.
+    </p>
+    <ul class="prep" id="prep-list"></ul>
+  </section>
+
+  <div class="toolbar">
+    <strong id="queue-summary">No orders yet</strong>
+    <span class="spacer"></span>
+    <button class="btn ghost small" id="toggle-done">Show picked up</button>
+    <button class="btn ghost small" id="print-btn">Print</button>
+    <button class="btn ghost small" id="clear-btn">Clear all</button>
+  </div>
+
+  <div class="tickets" id="tickets"></div>
+</main>
+
+<footer class="site">Orders live on this device only — nothing is sent anywhere else.</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="menu.js"></script>
+<script src="order-code.js"></script>
+<script src="kitchen.js"></script>
+</body>
+</html>

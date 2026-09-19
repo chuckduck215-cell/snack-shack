@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snack Shack — Order Candy, Chips &amp; Drinks</title>
+<meta name="description" content="Pick your candy, chips and drinks and send your order to the Snack Shack.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍬</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="awning"></div>
+
+<header class="masthead">
+  <h1>🍬 The Snack Shack 🥤</h1>
+  <p class="tag">Tap what you want, send your order, come pick it up.</p>
+  <nav class="nav">
+    <a href="index.html" aria-current="page">Order</a>
+    <a href="kitchen.html">Kitchen</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div id="menu"></div>
+</main>
+
+<footer class="site">Pay when you pick up · Cash or exact change is easiest</footer>
+
+<div class="cartbar">
+  <div class="summary">
+    <span id="cart-count">Nothing in your bag yet</span>
+    <small id="cart-total">$0.00</small>
+  </div>
+  <button class="btn" id="review-btn" disabled>Review order</button>
+</div>
+
+<dialog id="cart-dialog">
+  <form method="dialog" class="sheet" id="cart-form">
+    <h2>Your order</h2>
+    <p class="hint">Check it over, then tell us who it's for.</p>
+    <ul class="lines" id="cart-lines"></ul>
+    <div class="total-row"><span>Total</span><span id="dialog-total">$0.00</span></div>
+
+    <label class="field">
+      Your name
+      <input type="text" id="customer-name" maxlength="40" autocomplete="name" placeholder="e.g. Jordan" required>
+    </label>
+
+    <label class="field">
+      Anything else? (optional)
+      <textarea id="customer-note" rows="2" maxlength="140" placeholder="e.g. pick up at 3:15, no peanuts"></textarea>
+    </label>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" id="keep-shopping">Keep shopping</button>
+      <button type="button" class="btn mint" id="place-btn">Send order</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="send-dialog">
+  <div class="sheet">
+    <h2>Almost there! 🎉</h2>
+    <p class="hint">Send this to the Snack Shack so they can get your order ready.</p>
+    <div class="send-options">
+      <a class="btn mint" id="send-text" href="#">📱 Send by text</a>
+      <a class="btn" id="send-email" href="#">✉️ Send by email</a>
+      <button class="btn ghost" id="copy-link">🔗 Copy order link</button>
+    </div>
+    <p class="hint">Or read them this code:</p>
+    <div class="code-box" id="order-code"></div>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn ghost" id="send-done">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="menu.js"></script>
+<script src="order-code.js"></script>
+<script src="shop.js"></script>
+</body>
+</html>
