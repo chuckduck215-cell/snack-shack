@@ -22,7 +22,7 @@ export const SPECIES = {
   deer: {
     id: 'deer', name: 'Whitetail Deer', price: 260, weight: 68, hp: 150, power: 2,
     walk: 1.3, run: 12, hearing: 70, sight: 75, nervous: 1.25, herd: [2, 4], count: 16, buckChance: 0.45,
-    dims: { legL: 0.61, legW: 0.09, bodyL: 1.07, bodyH: 0.4, bodyW: 0.4, neckL: 0.55, neckW: 0.18, neckTilt: 0.6,
+    dims: { legL: 0.53, legW: 0.09, bodyL: 1.2, bodyH: 0.46, bodyW: 0.4, neckL: 0.55, neckW: 0.18, neckTilt: 0.6,
       headL: 0.38, headH: 0.2, headW: 0.18, tail: 0.14, earH: 0.14, antler: 'deer' },
     colors: { body: 0x8a5a33, belly: 0xd2b28a, leg: 0x6e4a2c, neck: 0x845632, head: 0x7c5230, nose: 0x241a14, tail: 0xf4f0e6 },
   },
