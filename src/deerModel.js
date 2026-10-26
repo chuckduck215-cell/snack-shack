@@ -104,8 +104,8 @@ function straightenHead(geo, cx) {
     // twist is spread over the neck below that, and only the neck column
     // twists there, not the broad chest around it.
     const fromAxis = Math.hypot(x - NECK_AXIS.x, z - NECK_AXIS.z);
-    const column = Math.max(smooth(0.17, 0.11, fromAxis), smooth(0.6, 0.66, y));
-    const w = smooth(0.5, 0.66, y) * column * smooth(0, -0.08, z);
+    const column = Math.max(smooth(0.24, 0.1, fromAxis), smooth(0.6, 0.66, y));
+    const w = smooth(0.54, 0.66, y) * column * smooth(0, -0.08, z);
     if (w <= 0) continue;
     const c = Math.cos(turn * w);
     const s = Math.sin(turn * w);
