@@ -258,18 +258,24 @@ class Animal {
       this.legHits[i].position.y = -len / 2;
     });
 
-    // neck + head hit zones ride on a "bend" joint that matches the shader's neck bend
+    // Neck + head hit zones ride on joints that match the shader: a "bend"
+    // joint for grazing, and inside it a "look" joint for turning the head.
     this.bend = new THREE.Group();
     this.bend.position.copy(toBody(model.neckPiv));
     this.body.add(this.bend);
-    const place = (hit, box) => {
+    this.look = new THREE.Group();
+    this.look.position
+      .copy(toBody(new THREE.Vector3(model.headAxis.x, model.neckPiv.y, model.headAxis.y)))
+      .sub(this.bend.position);
+    this.bend.add(this.look);
+    const place = (hit, box, parent, parentPos) => {
       const size = box.getSize(new THREE.Vector3()).multiplyScalar(S * 1.05);
       hit.geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
-      hit.position.copy(toBody(box.getCenter(new THREE.Vector3()))).sub(this.bend.position);
-      this.bend.add(hit);
+      hit.position.copy(toBody(box.getCenter(new THREE.Vector3()))).sub(parentPos);
+      parent.add(hit);
     };
-    place(this.neckHit, model.neckBox);
-    place(this.headHit, model.headBox);
+    place(this.neckHit, model.neckBox, this.bend, this.bend.position);
+    place(this.headHit, model.headBox, this.look, this.bend.position.clone().add(this.look.position));
   }
 
   // Copy the leg / neck pose into the model's shader.
@@ -280,6 +286,26 @@ class Animal {
     const bend = Math.max(-0.25, Math.min(1.25, this.neck.rotation.x - (this.sp.dims.neckTilt + 0.2)));
     u.uNeck.value = bend;
     this.bend.rotation.x = bend;
+    u.uHeadYaw.value = this.headYaw;
+    this.look.rotation.y = this.headYaw;
+  }
+
+  // Where the head should point, relative to the body: straight ahead when
+  // moving, the odd glance around when standing, at you when alert.
+  updateHeadYaw(dt, dx, dz) {
+    let target = 0;
+    if (this.state === 'alert') {
+      target = Math.max(-0.8, Math.min(0.8, wrapAngle(Math.atan2(dx, dz) - this.heading)));
+    } else if (this.state === 'idle') {
+      this.glanceT -= dt;
+      if (this.glanceT <= 0) {
+        const rand = this.manager.rand;
+        this.glanceT = 1.5 + rand() * 3.5;
+        this.glance = rand() < 0.45 ? 0 : (rand() - 0.5) * 1.3;
+      }
+      target = this.glance;
+    }
+    this.headYaw += (target - this.headYaw) * Math.min(1, dt * 3);
   }
 
   reset(x, z, herd) {
@@ -310,6 +336,9 @@ class Animal {
     this.jitterT = 0;
     this.bloodT = 0;
     this.deathT = 0;
+    this.headYaw = 0;
+    this.glance = 0;
+    this.glanceT = 0;
     this.threat = new THREE.Vector3();
     this.body.rotation.set(0, 0, 0);
     this.body.position.y = this.geos.ty;
@@ -584,7 +613,10 @@ class Animal {
     const k = Math.min(1, dt * 4);
     this.neck.rotation.x += (neckTarget - this.neck.rotation.x) * k;
     this.head.rotation.x += (-this.neck.rotation.x + headDroop - this.head.rotation.x) * k;
-    if (this.modelUniforms) this.syncModel();
+    if (this.modelUniforms) {
+      this.updateHeadYaw(dt, dx, dz);
+      this.syncModel();
+    }
   }
 }
 

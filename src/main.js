@@ -627,4 +627,4 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // Handle for automated tests / debugging in the browser console.
-window.__game = { game, save, get player() { return player; }, get animals() { return animals; }, get world() { return world; }, startHunt, THREE };
+window.__game = { game, save, get player() { return player; }, get animals() { return animals; }, get world() { return world; }, startHunt, THREE, camera };
