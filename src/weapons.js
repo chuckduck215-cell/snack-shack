@@ -7,22 +7,22 @@ export const GUNS = {
   rimfire: {
     id: 'rimfire', name: '.22 Rimfire', desc: 'Quiet little rifle. Perfect for rabbits.',
     price: 0, power: 1, damage: 40, mag: 8, reload: 1.8, fireDelay: 0.35, sway: 0.006, loud: 0.55,
-    color: 0x7a5230, barrel: 0.55,
+    color: 0x7a5230, barrel: 0.55, tint: 0xffe2c4, length: 0.9, // light wood, shorter
   },
   r243: {
     id: 'r243', name: '.243 Rifle', desc: 'Flat-shooting deer rifle.',
     price: 900, power: 2, damage: 115, mag: 4, reload: 2.4, fireDelay: 1.0, sway: 0.007, loud: 0.85,
-    color: 0x5c3b22, barrel: 0.65,
+    color: 0x5c3b22, barrel: 0.65, tint: 0xffffff, length: 1,
   },
   r3006: {
     id: 'r3006', name: '.30-06 Bolt Action', desc: 'Hard-hitting all-rounder. Drops elk.',
     price: 2200, power: 3, damage: 175, mag: 4, reload: 2.6, fireDelay: 1.1, sway: 0.008, loud: 1,
-    color: 0x3b2a1c, barrel: 0.72,
+    color: 0x3b2a1c, barrel: 0.72, tint: 0x9a8270, length: 1.04, // dark walnut
   },
   m338: {
     id: 'm338', name: '.338 Magnum', desc: 'Huge stopping power for bears.',
     price: 4800, power: 4, damage: 270, mag: 3, reload: 3.0, fireDelay: 1.3, sway: 0.009, loud: 1.25,
-    color: 0x2a2a2a, barrel: 0.8,
+    color: 0x2a2a2a, barrel: 0.8, tint: 0x4a4a4e, length: 1.1, // black synthetic, long barrel
   },
 };
 

@@ -118,6 +118,48 @@ function straightenHead(geo, cx) {
   pos.needsUpdate = true;
 }
 
+// The original pose also leaves the neck in a sideways S-curve. Measure the
+// middle of the neck in thin horizontal slices and slide each slice back onto
+// the body's centre line, so the neck rises straight up out of the chest.
+function centerNeck(geo, cx) {
+  const pos = geo.attributes.position;
+  const Y0 = 0.4;
+  const STEP = 0.02;
+  const SLICES = 24;
+  const mids = [];
+  for (let k = 0; k < SLICES; k++) {
+    let mn = Infinity;
+    let mx = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y < Y0 + k * STEP || y >= Y0 + (k + 1) * STEP || pos.getZ(i) > -0.1) continue;
+      mn = Math.min(mn, pos.getX(i));
+      mx = Math.max(mx, pos.getX(i));
+    }
+    mids.push(mn <= mx ? (mn + mx) / 2 : null);
+  }
+  // fill gaps, then smooth so the correction has no kinks
+  for (let k = 0; k < SLICES; k++) if (mids[k] == null) mids[k] = mids[k - 1] ?? cx;
+  const shift = mids.map((_, k) => {
+    const a = mids[Math.max(0, k - 1)];
+    const b = mids[Math.min(SLICES - 1, k + 1)];
+    return cx - (a + 2 * mids[k] + b) / 4;
+  });
+  const shiftAt = (y) => {
+    const f = Math.min(SLICES - 1, Math.max(0, (y - Y0) / STEP - 0.5));
+    const k = Math.floor(f);
+    const t = f - k;
+    return shift[k] + (shift[Math.min(SLICES - 1, k + 1)] - shift[k]) * t;
+  };
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const w = smooth(Y0, Y0 + 0.08, y) * Math.max(smooth(-0.02, -0.1, z), smooth(0.7, 0.76, y));
+    if (w > 0) pos.setX(i, pos.getX(i) + shiftAt(y) * w);
+  }
+  pos.needsUpdate = true;
+}
+
 // Find each antler as a connected piece of mesh above the skull. For does,
 // every antler vertex gets squashed onto its own base so it disappears cleanly.
 function findAntlers(geo) {
@@ -192,6 +234,7 @@ function prepare(src) {
   const cz = (body.min.z + body.max.z) / 2;
 
   straightenHead(geo, cx);
+  centerNeck(geo, cx);
 
   let feet = findFeet(pos);
   if (!feet) {

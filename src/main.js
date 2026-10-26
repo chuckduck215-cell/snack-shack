@@ -9,6 +9,7 @@ import { GUNS, GEAR, WeaponState, buildViewmodel } from './weapons.js';
 import { loadSave, writeSave, clearSave } from './save.js';
 import { Sfx } from './audio.js';
 import { loadDeerModel } from './deerModel.js';
+import { loadRifleModel, buildRifleViewmodel } from './rifleModel.js';
 import {
   $, showScreen, toast, modal, money, renderShop, renderTrophies, Compass, drawRadar, ratingStars, ratingName,
 } from './ui.js';
@@ -96,6 +97,10 @@ function gearSet() {
 // Startup (deferred one frame so the loading screen can paint)
 // ---------------------------------------------------------------------------
 setTimeout(async () => {
+  const rifleModel = loadRifleModel('/models/rifle.glb', renderer).catch((e) => {
+    console.warn('Rifle model failed to load, using simple rifle', e);
+    return null;
+  });
   const deerModel = loadDeerModel('/models/deer.glb').catch((e) => {
     console.warn('Deer model failed to load, using simple deer', e);
     return null;
@@ -109,6 +114,7 @@ setTimeout(async () => {
   animals.onDeathCb = onAnimalDeath;
   const model = await deerModel;
   if (model) animals.useModel('deer', model);
+  game.rifle = await rifleModel;
   equipGun(save.equipped);
   resize();
   $('#loading').classList.add('hidden');
@@ -168,7 +174,8 @@ function equipGun(id) {
   const gun = GUNS[id] || GUNS.rimfire;
   game.weapon = new WeaponState(gun);
   if (game.viewmodel) camera.remove(game.viewmodel);
-  game.viewmodel = buildViewmodel(gun, gearSet().scope > 0);
+  const scope = gearSet().scope > 0;
+  game.viewmodel = game.rifle ? buildRifleViewmodel(game.rifle, gun, scope) : buildViewmodel(gun, scope);
   camera.add(game.viewmodel);
 }
 
@@ -525,7 +532,9 @@ function updateHunt(dt) {
   game.kick *= Math.exp(-dt * 10);
   const b = game.aimBlend;
   const bob = player.moving ? Math.sin(player.bobPhase) * 0.012 * (1 - b) : 0;
-  vm.position.set(0.2 * (1 - b) + bob, -0.2 + 0.105 * b + Math.abs(bob) * 0.5, -0.45 + 0.13 * b + game.kick * 0.06);
+  // the detailed rifle is bulkier, so hold it a little lower when aiming down the barrel
+  const aimRaise = game.rifle ? 0.075 : 0.105;
+  vm.position.set(0.2 * (1 - b) + bob, -0.2 + aimRaise * b + Math.abs(bob) * 0.5, -0.45 + 0.13 * b + game.kick * 0.06);
   vm.rotation.set(game.kick * 0.15, 0.04 * (1 - b), 0);
   vm.visible = !scoped;
 

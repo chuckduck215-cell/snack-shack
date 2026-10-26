@@ -271,3 +271,6 @@ select { background: #2a3326; color: var(--text); border: 1px solid var(--line);
   #meters { top: calc(118px + var(--safe-t)); }
   #radar { top: calc(150px + var(--safe-t)); }
 }
+
+.credits { font-size: 12px !important; color: var(--muted) !important; }
+.credits a { color: var(--accent); }
