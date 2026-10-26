@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colored } from './world.js';
 import { WATER_LEVEL, PLAY_LIMIT } from './terrain.js';
 import { mulberry32 } from './noise.js';
+import { makeDeerMaterials } from './deerModel.js';
 
 // ---------------------------------------------------------------------------
 // Species stats.
@@ -21,7 +22,7 @@ export const SPECIES = {
   deer: {
     id: 'deer', name: 'Whitetail Deer', price: 260, weight: 68, hp: 150, power: 2,
     walk: 1.3, run: 12, hearing: 70, sight: 75, nervous: 1.25, herd: [2, 4], count: 16, buckChance: 0.45,
-    dims: { legL: 0.75, legW: 0.09, bodyL: 1.2, bodyH: 0.5, bodyW: 0.38, neckL: 0.55, neckW: 0.18, neckTilt: 0.6,
+    dims: { legL: 0.61, legW: 0.09, bodyL: 1.07, bodyH: 0.4, bodyW: 0.4, neckL: 0.55, neckW: 0.18, neckTilt: 0.6,
       headL: 0.38, headH: 0.2, headW: 0.18, tail: 0.14, earH: 0.14, antler: 'deer' },
     colors: { body: 0x8a5a33, belly: 0xd2b28a, leg: 0x6e4a2c, neck: 0x845632, head: 0x7c5230, nose: 0x241a14, tail: 0xf4f0e6 },
   },
@@ -176,11 +177,14 @@ class Animal {
     const torso = new THREE.Mesh(geos.torso, material);
     torso.castShadow = true;
     this.body.add(torso);
+    this.boxParts = [torso];
 
     this.neck = new THREE.Group();
     this.neck.position.copy(geos.neckPos);
     this.neck.rotation.x = d.neckTilt;
-    this.neck.add(new THREE.Mesh(geos.neck, material));
+    const neckMesh = new THREE.Mesh(geos.neck, material);
+    this.neck.add(neckMesh);
+    this.boxParts.push(neckMesh);
     this.body.add(this.neck);
 
     this.head = new THREE.Group();
@@ -189,15 +193,20 @@ class Animal {
     this.headDoe = new THREE.Mesh(geos.head, material);
     this.headBuck = new THREE.Mesh(geos.headBuck, material);
     this.head.add(this.headDoe, this.headBuck);
+    this.boxParts.push(this.headDoe, this.headBuck);
+    this.legHits = [];
 
     this.legs = geos.legPos.map((p) => {
       const pivot = new THREE.Group();
       pivot.position.copy(p);
-      pivot.add(new THREE.Mesh(geos.leg, material));
+      const legMesh = new THREE.Mesh(geos.leg, material);
+      pivot.add(legMesh);
+      this.boxParts.push(legMesh);
       const hb = new THREE.Mesh(geos.hit.leg, hitMaterial);
       hb.position.y = -(d.legL + 0.04) / 2;
       hb.userData.zone = 'leg';
       pivot.add(hb);
+      this.legHits.push(hb);
       this.body.add(pivot);
       return pivot;
     });
@@ -213,12 +222,64 @@ class Animal {
     addHit('body', this.body, 0, 0, 0);
     addHit('lungs', this.body, 0, d.bodyH * 0.05, d.bodyL * 0.22);
     addHit('heart', this.body, 0, -d.bodyH * 0.2, d.bodyL * 0.26);
-    addHit('neck', this.neck, 0, d.neckL / 2, 0);
-    addHit('head', this.head, 0, 0, d.headL / 2 - d.neckW * 0.2);
+    this.neckHit = addHit('neck', this.neck, 0, d.neckL / 2, 0);
+    this.headHit = addHit('head', this.head, 0, 0, d.headL / 2 - d.neckW * 0.2);
     this.hitboxes = [];
     this.root.traverse((o) => o.userData.zone && this.hitboxes.push(o));
 
     this.boundRadius = Math.max(d.bodyL, d.legL + d.bodyH + d.neckL) * 0.9 + 0.3;
+  }
+
+  // Swap the blocky body for the detailed model, and move the hit zones
+  // (legs, neck, head) so they line up with it.
+  attachModel(model) {
+    const S = model.scale;
+    const ty = this.geos.ty;
+    const c = model.center;
+    const toBody = (p) => new THREE.Vector3(-(p.x - c.x) * S, p.y * S - ty, -(p.z - c.z) * S);
+    for (const o of this.boxParts) o.visible = false;
+
+    const mats = makeDeerMaterials(model);
+    this.modelUniforms = mats.uniforms;
+    const mesh = new THREE.Mesh(model.geometry, mats.color);
+    mesh.customDepthMaterial = mats.depth;
+    mesh.castShadow = true;
+    mesh.rotation.y = Math.PI;
+    mesh.scale.setScalar(S);
+    mesh.position.set(c.x * S, -ty, c.z * S);
+    this.body.add(mesh);
+    this.modelMesh = mesh;
+
+    model.legPiv.forEach((p, i) => {
+      const pivot = this.legs[i];
+      pivot.position.copy(toBody(p));
+      const len = p.y * S;
+      this.legHits[i].scale.y = len / this.legHits[i].geometry.parameters.height;
+      this.legHits[i].position.y = -len / 2;
+    });
+
+    // neck + head hit zones ride on a "bend" joint that matches the shader's neck bend
+    this.bend = new THREE.Group();
+    this.bend.position.copy(toBody(model.neckPiv));
+    this.body.add(this.bend);
+    const place = (hit, box) => {
+      const size = box.getSize(new THREE.Vector3()).multiplyScalar(S * 1.05);
+      hit.geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
+      hit.position.copy(toBody(box.getCenter(new THREE.Vector3()))).sub(this.bend.position);
+      this.bend.add(hit);
+    };
+    place(this.neckHit, model.neckBox);
+    place(this.headHit, model.headBox);
+  }
+
+  // Copy the leg / neck pose into the model's shader.
+  syncModel() {
+    const u = this.modelUniforms;
+    const L = this.legs;
+    u.uLegs.value.set(L[0].rotation.x, L[1].rotation.x, L[2].rotation.x, L[3].rotation.x);
+    const bend = Math.max(-0.25, Math.min(1.25, this.neck.rotation.x - (this.sp.dims.neckTilt + 0.2)));
+    u.uNeck.value = bend;
+    this.bend.rotation.x = bend;
   }
 
   reset(x, z, herd) {
@@ -229,6 +290,10 @@ class Animal {
     this.isBuck = rand() < sp.buckChance;
     this.headBuck.visible = this.isBuck;
     this.headDoe.visible = !this.isBuck;
+    if (this.modelUniforms) {
+      this.modelUniforms.uDoe.value = this.isBuck ? 0 : 1;
+      this.headBuck.visible = this.headDoe.visible = false;
+    }
     this.root.scale.setScalar(this.scale);
     this.root.position.set(x, this.manager.terrain.getHeight(x, z), z);
     this.heading = rand() * Math.PI * 2;
@@ -338,6 +403,7 @@ class Animal {
         this.body.rotation.z = (t * Math.PI) / 2 * this.deathSide;
         this.body.position.y = this.geos.ty + (dims.bodyW / 2 + 0.02 - this.geos.ty) * t;
         this.neck.rotation.x = dims.neckTilt + 0.6 * t;
+        if (this.modelUniforms) this.syncModel();
       }
       return;
     }
@@ -518,6 +584,7 @@ class Animal {
     const k = Math.min(1, dt * 4);
     this.neck.rotation.x += (neckTarget - this.neck.rotation.x) * k;
     this.head.rotation.x += (-this.neck.rotation.x + headDroop - this.head.rotation.x) * k;
+    if (this.modelUniforms) this.syncModel();
   }
 }
 
@@ -551,6 +618,15 @@ export class AnimalManager {
     this.blood.frustumCulled = false;
     this.bloodIdx = 0;
     scene.add(this.blood);
+  }
+
+  // Use a detailed model for every animal of one species.
+  useModel(speciesId, model) {
+    for (const a of this.animals) {
+      if (a.sp.id !== speciesId) continue;
+      a.attachModel(model);
+      a.reset(a.pos.x, a.pos.z, a.herd);
+    }
   }
 
   randomSpot(avoid, minDist) {

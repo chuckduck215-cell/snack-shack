@@ -8,6 +8,7 @@ import { Input } from './controls.js';
 import { GUNS, GEAR, WeaponState, buildViewmodel } from './weapons.js';
 import { loadSave, writeSave, clearSave } from './save.js';
 import { Sfx } from './audio.js';
+import { loadDeerModel } from './deerModel.js';
 import {
   $, showScreen, toast, modal, money, renderShop, renderTrophies, Compass, drawRadar, ratingStars, ratingName,
 } from './ui.js';
@@ -94,7 +95,11 @@ function gearSet() {
 // ---------------------------------------------------------------------------
 // Startup (deferred one frame so the loading screen can paint)
 // ---------------------------------------------------------------------------
-setTimeout(() => {
+setTimeout(async () => {
+  const deerModel = loadDeerModel('/models/deer.glb').catch((e) => {
+    console.warn('Deer model failed to load, using simple deer', e);
+    return null;
+  });
   terrain = new Terrain(1337);
   world = new World(scene, terrain, quality);
   animals = new AnimalManager(scene, terrain);
@@ -102,6 +107,8 @@ setTimeout(() => {
   player.spawn(0, 0, 0);
   animals.spawnAll(player.pos);
   animals.onDeathCb = onAnimalDeath;
+  const model = await deerModel;
+  if (model) animals.useModel('deer', model);
   equipGun(save.equipped);
   resize();
   $('#loading').classList.add('hidden');
@@ -620,4 +627,4 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // Handle for automated tests / debugging in the browser console.
-window.__game = { game, save, get player() { return player; }, get animals() { return animals; }, get world() { return world; }, startHunt };
+window.__game = { game, save, get player() { return player; }, get animals() { return animals; }, get world() { return world; }, startHunt, THREE };
