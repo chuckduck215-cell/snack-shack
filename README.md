@@ -47,6 +47,7 @@ Every push to the repository then redeploys automatically.
 | `src/main.js` | Starts everything and runs the game loop. Handles shooting, harvesting, menus and the HUD. |
 | `src/terrain.js` | Builds the 1 km² landscape (hills, lakes, edge mountains) from noise, and answers "how high is the ground here?" |
 | `src/world.js` | Sky, sun, water, trees, rocks, bushes, wind-blown grass, tree collisions and bullet blocking |
+| `src/deerModel.js` | Loads the detailed deer model (`public/models/deer.glb`), finds its legs, neck and antlers, and animates them in the shader (the model has no skeleton) |
 | `src/animals.js` | Deer, elk, bears and rabbits: their models, hidden hit zones, senses and behaviour (wander, graze, alert, flee, charge) |
 | `src/player.js` | Walking, running, crouching, and how loud and visible you are |
 | `src/controls.js` | Touch joystick, swipe-to-look, buttons, keyboard and mouse |
@@ -56,3 +57,7 @@ Every push to the repository then redeploys automatically.
 | `src/ui.js` | Shop, trophy room, compass, mini-map and pop-up messages |
 
 Graphics can be switched between **Low** and **High** in Settings. Phones default to Low for a smoother frame rate.
+
+## 3D model
+
+The deer uses a free whitetail buck model supplied by the project owner (originally `male-deer-animal-3d-model-free.zip`). It was cut down from 406,000 to about 4,900 triangles, and its texture shrunk from 4096 px to 1024 px, so it runs on phones (417 KB). Female deer use the same model with the antlers hidden. If loading fails, the game falls back to the simple blocky deer.
