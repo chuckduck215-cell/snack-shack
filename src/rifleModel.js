@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLTF } from './modelLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Loads the detailed hunting rifle (public/models/rifle.glb) used as the gun
@@ -18,21 +18,14 @@ const BORE_Y = 0.072; // height of the barrel
 export const RIFLE_SCALE = 0.55; // model units -> metres (about 1.1 m long)
 
 export function loadRifleModel(url, renderer) {
-  return new Promise((resolve, reject) => {
-    new GLTFLoader().load(
-      url,
-      (gltf) => {
-        let src = null;
-        gltf.scene.updateMatrixWorld(true);
-        gltf.scene.traverse((o) => {
-          if (o.isMesh && !src) src = o;
-        });
-        if (!src) reject(new Error('rifle.glb has no mesh'));
-        else resolve(prepare(src, renderer));
-      },
-      undefined,
-      reject
-    );
+  return loadGLTF(url).then((gltf) => {
+    let src = null;
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && !src) src = o;
+    });
+    if (!src) throw new Error('rifle.glb has no mesh');
+    return prepare(src, renderer);
   });
 }
 

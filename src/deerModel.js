@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLTF } from './modelLoader.js';
 
 // Loads the detailed deer model (public/models/deer.glb) and gets it ready to animate.
 // "Realistic Whitetailed deer / free commercial use" by avatarka, CC-BY-4.0:
@@ -33,21 +33,14 @@ const smooth = (e0, e1, x) => {
 };
 
 export function loadDeerModel(url) {
-  return new Promise((resolve, reject) => {
-    new GLTFLoader().load(
-      url,
-      (gltf) => {
-        let src = null;
-        gltf.scene.updateMatrixWorld(true);
-        gltf.scene.traverse((o) => {
-          if (o.isMesh && !src) src = o;
-        });
-        if (!src) reject(new Error('deer.glb has no mesh'));
-        else resolve(prepare(src));
-      },
-      undefined,
-      reject
-    );
+  return loadGLTF(url).then((gltf) => {
+    let src = null;
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && !src) src = o;
+    });
+    if (!src) throw new Error('deer.glb has no mesh');
+    return prepare(src);
   });
 }
 

@@ -9,6 +9,7 @@ import { GUNS, GEAR, WeaponState, buildViewmodel } from './weapons.js';
 import { loadSave, writeSave, clearSave } from './save.js';
 import { Sfx } from './audio.js';
 import { loadDeerModel } from './deerModel.js';
+import { modelUrl } from './modelLoader.js';
 import { loadRifleModel, buildRifleViewmodel } from './rifleModel.js';
 import {
   $, showScreen, toast, modal, money, renderShop, renderTrophies, Compass, drawRadar, ratingStars, ratingName,
@@ -97,11 +98,11 @@ function gearSet() {
 // Startup (deferred one frame so the loading screen can paint)
 // ---------------------------------------------------------------------------
 setTimeout(async () => {
-  const rifleModel = loadRifleModel('/models/rifle.glb', renderer).catch((e) => {
+  const rifleModel = loadRifleModel(modelUrl('rifle'), renderer).catch((e) => {
     console.warn('Rifle model failed to load, using simple rifle', e);
     return null;
   });
-  const deerModel = loadDeerModel('/models/deer.glb').catch((e) => {
+  const deerModel = loadDeerModel(modelUrl('deer')).catch((e) => {
     console.warn('Deer model failed to load, using simple deer', e);
     return null;
   });
@@ -452,11 +453,21 @@ $('#btn-fullscreen').onclick = async () => {
     toast('Full screen is not supported here. On iPhone use Share > Add to Home Screen.');
   }
 };
-$('#btn-reset').onclick = () => {
-  if (confirm('Erase all money, guns and trophies?')) {
-    clearSave();
-    location.reload();
+// Two taps to reset, so progress can't be wiped by accident.
+let resetArmed = null;
+$('#btn-reset').onclick = (e) => {
+  const btn = e.currentTarget;
+  if (!resetArmed) {
+    btn.textContent = 'Tap again to erase everything';
+    resetArmed = setTimeout(() => {
+      resetArmed = null;
+      btn.textContent = 'Reset progress';
+    }, 4000);
+    return;
   }
+  clearTimeout(resetArmed);
+  clearSave();
+  location.reload();
 };
 
 // ---------------------------------------------------------------------------
