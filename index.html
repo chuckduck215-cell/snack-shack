@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b2418" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="A 3D hunting game that runs in your phone's browser." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Wild Hunt</title>
+  </head>
+  <body>
+    <div id="loading"><div class="spinner"></div><p>Growing the forest…</p></div>
+
+    <div id="hud" class="hidden">
+      <div id="touch-layer">
+        <div id="joy-base"><div id="joy-knob"></div></div>
+        <button class="btn-round" id="btn-shoot" data-action="shoot">FIRE</button>
+        <button class="btn-round small" id="btn-aim" data-action="aim">AIM</button>
+        <button class="btn-round small" id="btn-crouch" data-action="crouch">CROUCH</button>
+        <button class="btn-round small" id="btn-reload" data-action="reload">RELOAD</button>
+        <button class="btn-pill hidden" id="btn-harvest" data-action="harvest">HARVEST</button>
+        <button id="btn-pause" data-action="pause" aria-label="Pause">❚❚</button>
+      </div>
+
+      <div id="scope" class="hidden"><div class="reticle"></div></div>
+      <div id="crosshair"></div>
+      <div id="hitmarker"></div>
+      <div id="target-marker" class="hidden"><div class="diamond"></div><span></span></div>
+
+      <div id="top-left" class="panel">
+        <div id="hud-money">$0</div>
+        <div id="hud-gun"></div>
+        <div id="hud-ammo"></div>
+      </div>
+      <div id="compass"><div id="compass-strip"></div><div class="tick"></div></div>
+
+      <div id="meters" class="panel">
+        <div class="meter"><span>Noise</span><div class="bar"><i id="noise-bar"></i></div></div>
+        <div class="meter"><span>Seen</span><div class="bar"><i id="vis-bar"></i></div></div>
+      </div>
+      <canvas id="radar" class="hidden" width="240" height="240"></canvas>
+      <div id="toasts"></div>
+      <div id="rotate-hint" class="hidden">Turn your phone sideways for the best view</div>
+      <div id="desktop-help">WASD move · Shift run · Mouse look · Left click shoot · Right click aim · C crouch · R reload · E harvest · Esc pause</div>
+    </div>
+
+    <!-- Lodge (main menu) -->
+    <div id="lodge" class="screen hidden">
+      <div class="card menu">
+        <h1>Wild&nbsp;Hunt</h1>
+        <p class="sub">Hunting Lodge</p>
+        <div class="money-big" id="lodge-money">$0</div>
+        <div class="equipped" id="lodge-equipped"></div>
+        <button class="btn primary" id="btn-start">Start Hunt</button>
+        <div class="row">
+          <button class="btn" id="btn-shop">Shop</button>
+          <button class="btn" id="btn-trophies">Trophies</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="btn-help">How to play</button>
+          <button class="btn" id="btn-settings">Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="shop" class="screen hidden">
+      <div class="card wide">
+        <div class="card-head">
+          <h2>Shop</h2>
+          <div class="money-chip" id="shop-money">$0</div>
+          <button class="btn small" data-close>Back</button>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-tab="guns">Guns</button>
+          <button class="tab" data-tab="gear">Gear</button>
+        </div>
+        <div class="list" id="shop-list"></div>
+      </div>
+    </div>
+
+    <div id="trophies" class="screen hidden">
+      <div class="card wide">
+        <div class="card-head"><h2>Trophy Room</h2><button class="btn small" data-close>Back</button></div>
+        <div class="list" id="trophy-list"></div>
+      </div>
+    </div>
+
+    <div id="help" class="screen hidden">
+      <div class="card wide">
+        <div class="card-head"><h2>How to play</h2><button class="btn small" data-close>Back</button></div>
+        <div class="list prose">
+          <p><b>Move:</b> put your left thumb anywhere on the left side of the screen and drag. Push all the way to run.</p>
+          <p><b>Look:</b> swipe on the right side. You can also drag from the FIRE button.</p>
+          <p><b>Sneak:</b> animals <i>hear</i> footsteps and <i>see</i> movement. Crouch and move slowly to get close. Running is loud! Watch the Noise and Seen meters.</p>
+          <p><b>Aim:</b> tap AIM to raise your rifle (tap again to lower). Crouching steadies your aim.</p>
+          <p><b>Shot placement:</b> aim just behind the front leg for the <b>heart and lungs</b>. Those are clean kills worth the most money. Body and leg hits only wound. Follow the blood trail!</p>
+          <p><b>Right gun for the job:</b> the .22 is for rabbits. Deer need the .243 or bigger, elk the .30-06, bears the .338.</p>
+          <p><b>Bears</b> may charge if you wound them or get too close. Keep your distance.</p>
+          <p><b>Harvest:</b> walk up to a downed animal and tap HARVEST to get paid. Spend money in the Shop.</p>
+          <p>Progress saves automatically on this device.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings" class="screen hidden">
+      <div class="card">
+        <div class="card-head"><h2>Settings</h2><button class="btn small" data-close>Back</button></div>
+        <div class="list prose">
+          <label class="setting">Graphics
+            <select id="set-quality">
+              <option value="low">Low (faster)</option>
+              <option value="high">High (shadows, more grass)</option>
+            </select>
+          </label>
+          <label class="setting">Look speed
+            <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1" />
+          </label>
+          <label class="setting">Sound <input id="set-sound" type="checkbox" /></label>
+          <button class="btn" id="btn-fullscreen">Full screen</button>
+          <button class="btn danger" id="btn-reset">Reset progress</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause" class="screen hidden">
+      <div class="card menu">
+        <h2>Paused</h2>
+        <button class="btn primary" id="btn-resume">Resume</button>
+        <button class="btn" id="btn-quit">Return to Lodge</button>
+      </div>
+    </div>
+
+    <div id="modal" class="screen hidden">
+      <div class="card menu" id="modal-body"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

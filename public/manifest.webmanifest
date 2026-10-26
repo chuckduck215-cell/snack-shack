@@ -1,0 +1,10 @@
+{
+  "name": "Wild Hunt",
+  "short_name": "Wild Hunt",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b2418",
+  "theme_color": "#1b2418",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
