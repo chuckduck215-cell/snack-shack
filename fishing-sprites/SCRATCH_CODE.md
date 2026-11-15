@@ -198,6 +198,51 @@ end
 delete this clone
 ```
 
+## On-screen arrow buttons (optional, for tablets and phones)
+Upload `arrow_button_left.png` and `arrow_button_right.png` as two sprites, and
+`arrow_button_down.png` as a third sprite for dropping and reeling the hook.
+Make the variables `leftHeld` and `rightHeld`, both **for all sprites**.
+
+**Left button** (the right button is the same, using `rightHeld` and x: 200):
+```
+when green flag clicked
+go to x: (-200) y: (-150)
+go to [front] layer
+forever
+  if <<mouse down?> and <touching [mouse-pointer]?>> then
+    set [leftHeld] to (1)
+  else
+    set [leftHeld] to (0)
+  end
+end
+```
+
+**Down button** (does the same as SPACE):
+```
+when this sprite clicked
+if <(hookState) = [ready]> then
+  set [hookState] to [down]
+else
+  if <(hookState) = [down]> then
+    set [hookState] to [up]
+  end
+end
+```
+Also put `go to x: (0) y: (-150)` under a **when green flag clicked** block for this button.
+
+**Change the Boat's `if` blocks** so the buttons work too:
+```
+if <<<key [left arrow] pressed?> or <(leftHeld) = (1)>> and <(x position) > (-200)>> then
+  change x by (-4)
+end
+if <<<key [right arrow] pressed?> or <(rightHeld) = (1)>> and <(x position) < (200)>> then
+  change x by (4)
+end
+```
+
+The plain `arrow_up/down/left/right.png` sprites have no button frame. They work for
+pointers, signs, or a "catch here!" marker.
+
 ## Ideas to add later
 - Add a "pop" sound to the Fish sprite and play it when you score
 - A high score: `if score > highscore then set highscore to score`
