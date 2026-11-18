@@ -36,6 +36,7 @@ CDN = "https://cdn2.scratch.mit.edu/get_image/project/{}_480x360.png"
 UA = {"User-Agent": "scratch-tutorials-profile/1.0"}
 CAP = 2000                 # most followers / following to read
 AVATARS_PER_DOC = 40
+MAX_AVATARS = 200          # pictures only for the newest 200 followers
 THUMBS_PER_DOC = 20
 NEW_DAYS = 7               # how long someone stays a "new follower"
 PIC_MAX_AGE = 6 * 3600     # re-download pictures after 6 hours
@@ -199,9 +200,10 @@ def fetch_account(work, username, prev, now, notes):
     # Followers' pictures and project thumbnails, a few per document.
     by_name = {x["username"]: x for x in followers}
     avatar_docs = []
-    for i in range(0, len(names), AVATARS_PER_DOC):
+    with_pics = names[:MAX_AVATARS]
+    for i in range(0, len(with_pics), AVATARS_PER_DOC):
         pics = {}
-        for n in names[i:i + AVATARS_PER_DOC]:
+        for n in with_pics[i:i + AVATARS_PER_DOC]:
             url = by_name[n].get("profile", {}).get("images", {}).get("32x32")
             pic = cached_picture(work, "u:" + n.lower(), url, (32, 32)) if url else None
             if pic:
