@@ -16,7 +16,7 @@
         <h1>Scratch Game Tutorials</h1>
         <p>Pick a game, then build it one step at a time!</p>
       </div>
-      <button id="scratch-button" class="header-button">🐱 My Scratch</button>
+      <button id="scratch-button" class="header-button">🐱 My Scratch <span id="scratch-badge" class="badge" hidden>0</span></button>
     </div>
   </div>
 </header>
@@ -84,6 +84,8 @@
     </div>
   </section>
 </div>
+<!-- Pop-up notifications appear here -->
+<div id="toasts" class="toasts" aria-live="polite"></div>
 <!-- PAGE END -->
 
 <!-- scratchblocks turns text like "when green flag clicked" into real-looking blocks -->

@@ -16,8 +16,11 @@ to load the scratchblocks library, which draws the Scratch blocks).
 
 ## My Scratch page
 
-Scratch only lets its own website load profile data, so the page can't fetch it by itself.
-In the artifact version, your username is saved and Claude loads your public followers, projects and profile
-pictures, refreshing every minute while asked to ("Refresh my Scratch profile every minute"). New followers stay
-highlighted for a week. Pictures are shrunk to small PNGs and saved inside the artifact, because artifacts
-can't load images from other websites.
+Link up to 5 Scratch accounts by **username only** (never a password). Scratch only lets its own website load
+profile data, so Claude checks Scratch every minute while asked to ("Refresh my Scratch profile every minute")
+and saves followers, projects, profile pictures and project thumbnails into the artifact.
+
+Notifications (new followers, unfollows, new loves and favorites, new projects) show in a list on the page,
+as pop-ups while the page is open, as a count on the "My Scratch" button, and as phone notifications for new
+followers and loves. Pictures are shrunk and saved inside the artifact, because artifacts can't load images
+from other websites.
