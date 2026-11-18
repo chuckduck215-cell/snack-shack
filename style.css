@@ -211,6 +211,9 @@ button:disabled { background: var(--disabled); box-shadow: 0 4px 0 var(--disable
   border: 2px solid var(--code-line); max-width: 100%; overflow-wrap: anywhere;
 }
 .chip.new { border-color: var(--pink); }
+.chip-time { font-weight: 600; font-size: 0.8rem; color: #6b6787; }
+img.avatar { object-fit: cover; background: #fff; }
+.live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--green); margin-right: 8px; vertical-align: middle; box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 25%, transparent); }
 .new-tag { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; background: var(--pink); color: #fff; padding: 2px 6px; border-radius: 999px; }
 
 .projects-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }

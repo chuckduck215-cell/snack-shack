@@ -6,8 +6,9 @@
 // How the data gets here:
 //   - Your username is saved in the artifact's database ("scratch/link").
 //   - Scratch doesn't let other websites load its data directly, so Claude
-//     loads your followers and projects and saves them into the database
-//     ("scratch/profile") whenever you ask it to "refresh my Scratch profile".
+//     loads your followers, projects and profile pictures and saves them into
+//     the database: "scratch/profile", "scratch/status" (when it last checked)
+//     and "scratch-avatars/..." (followers' pictures).
 //   - If there's no database (for example, the plain website version), the
 //     username is kept in this browser and you get a link to your profile.
 
@@ -19,8 +20,10 @@ let scratchLoading = true;     // still waiting for the database?
 let showAllFollowers = false;
 let projectSort = "newest";
 let scratchError = "";
+let checkedAt = null;          // when Claude last checked Scratch
+let followerPics = {};         // username -> picture
 
-const REFRESH_ASK = "Refresh my Scratch profile";
+const REFRESH_ASK = "Refresh my Scratch profile every minute";
 
 // ---------- Small helpers ----------
 
@@ -58,8 +61,17 @@ function timeAgo(iso) {
   return days + (days === 1 ? " day ago" : " days ago");
 }
 
-// A colorful circle with the first letter of a username.
-function avatar(name, size) {
+// Only pictures Claude saved as data: images are shown.
+function isPicture(src) {
+  return typeof src === "string" && /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(src);
+}
+
+// Someone's profile picture, or a colorful circle with their first letter.
+function avatar(name, size, src) {
+  src = src || followerPics[name];
+  if (isPicture(src)) {
+    return `<img class="avatar" src="${src}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px">`;
+  }
   const colors = ["#4c97ff", "#9966ff", "#ff5fa2", "#ff9f1a", "#2bb673", "#5cb1d6", "#e8455d"];
   let sum = 0;
   for (const ch of name) sum += ch.charCodeAt(0);
@@ -200,7 +212,7 @@ async function copyAsk() {
 function profileHeader(extra) {
   return `
     <div class="step-box profile-head">
-      ${avatar(linkedUsername, 72)}
+      ${avatar(linkedUsername, 72, profile && profile.avatar)}
       <div class="profile-name">
         <h2>${esc(profile && profile.username ? profile.username : linkedUsername)}</h2>
         ${extra || ""}
@@ -227,7 +239,9 @@ function fullProfile() {
   const p = profile;
   const joined = p.joined ? "Joined " + niceDate(p.joined) : "";
   const meta = [joined, p.country].filter(Boolean).map(esc).join(" · ");
-  const newSet = new Set((p.newFollowers || []).map((n) => n.toLowerCase()));
+  // New followers: [{name, at}] (older saves used plain names).
+  const recent = (p.newFollowers || []).map((x) => (typeof x === "string" ? { name: x, at: p.fetchedAt } : x));
+  const newSet = new Set(recent.map((x) => String(x.name).toLowerCase()));
   const projects = [...(p.projects || [])];
   const totalViews = projects.reduce((s, x) => s + (x.views || 0), 0);
   const totalLoves = projects.reduce((s, x) => s + (x.loves || 0), 0);
@@ -242,23 +256,23 @@ function fullProfile() {
 
   // New followers banner
   let newBanner = "";
-  if (p.newFollowers && p.newFollowers.length) {
-    const n = p.newFollowers.length;
+  if (recent.length) {
+    const n = recent.length;
     newBanner = `
       <div class="new-banner">
-        <strong>🎉 ${n} new follower${n === 1 ? "" : "s"}</strong> since ${esc(niceDate(p.previousFetchedAt))}!
-        <div class="chip-row">${p.newFollowers.slice(0, 30).map((name) =>
-          `<a class="chip new" href="${profileUrl(name)}" target="_blank" rel="noopener">${avatar(name, 22)}${esc(name)}</a>`).join("")}</div>
+        <strong>🎉 ${n} new follower${n === 1 ? "" : "s"} this week!</strong>
+        <div class="chip-row">${recent.slice(0, 30).map((x) =>
+          `<a class="chip new" href="${profileUrl(x.name)}" target="_blank" rel="noopener">${avatar(x.name, 22)}${esc(x.name)}<span class="chip-time" data-ago="${esc(x.at)}">${esc(timeAgo(x.at))}</span></a>`).join("")}</div>
       </div>`;
-  } else if (p.previousFetchedAt) {
-    newBanner = `<div class="new-banner quiet">No new followers since ${esc(niceDate(p.previousFetchedAt))}. Keep making cool projects!</div>`;
+  } else {
+    const since = p.trackingSince || p.previousFetchedAt;
+    newBanner = `<div class="new-banner quiet">No new followers ${since ? "since " + esc(niceDate(since)) : "yet"}. When someone follows you, they'll pop up here.</div>`;
   }
 
   return `
     ${profileHeader(`<p class="muted">${meta}</p>`)}
 
-    <p class="updated">Updated ${esc(timeAgo(p.fetchedAt))}.</p>
-    ${askClaudeBox("To check for new followers and projects, send this to Claude:")}
+    ${statusLine()}
 
     ${newBanner}
 
@@ -306,6 +320,31 @@ function fullProfile() {
     ${safetyNote()}`;
 }
 
+// "Checked 1 min ago". If Claude hasn't checked in 5 minutes, auto-refresh is off.
+function statusLine() {
+  const last = checkedAt || (profile && (profile.updatedAt || profile.fetchedAt));
+  const live = last && Date.now() - new Date(last).getTime() < 5 * 60000;
+  if (live) {
+    return `<p class="updated"><span class="live-dot"></span>Auto-refresh is on. Checked <span data-ago="${esc(last)}">${esc(timeAgo(last))}</span>.</p>`;
+  }
+  return `
+    <p class="updated">Last checked <span data-ago="${esc(last || "")}">${last ? esc(timeAgo(last)) : "never"}</span>. Auto-refresh is off right now.</p>
+    ${askClaudeBox("To turn it back on, send this to Claude:")}`;
+}
+
+// Keep the "x min ago" labels fresh without redrawing the whole page.
+setInterval(() => {
+  if ($("scratch-page").hidden) return;
+  for (const el of document.querySelectorAll("[data-ago]")) {
+    if (el.dataset.ago) el.textContent = timeAgo(el.dataset.ago);
+  }
+  // Switch between "on" and "off" when the last check gets old.
+  const last = checkedAt || (profile && (profile.updatedAt || profile.fetchedAt));
+  const live = !!last && Date.now() - new Date(last).getTime() < 5 * 60000;
+  const shownLive = !!document.querySelector(".live-dot");
+  if (profile && live !== shownLive) renderScratch();
+}, 20000);
+
 // ---------- Opening the page and connecting to the database ----------
 
 function openScratchPage() {
@@ -346,6 +385,29 @@ async function startScratch() {
 
   scratchDb.doc("scratch/profile").onSnapshot((snap) => {
     profile = snap.exists ? snap.data() : null;
+    renderScratch();
+  }, () => {});
+
+  scratchDb.doc("scratch/status").onSnapshot((snap) => {
+    const data = snap.exists ? snap.data() : null;
+    const next = data && data.checkedAt ? data.checkedAt : null;
+    if (next === checkedAt) return;
+    checkedAt = next;
+    // Only the time changed, so just update the labels if we can.
+    const label = document.querySelector(".updated [data-ago]");
+    if (label && document.querySelector(".live-dot")) {
+      label.dataset.ago = next;
+      label.textContent = timeAgo(next);
+    } else {
+      renderScratch();
+    }
+  }, () => {});
+
+  // Followers' pictures, saved in a few documents.
+  scratchDb.collection("scratch-avatars").onSnapshot((snap) => {
+    const pics = {};
+    for (const doc of snap.docs) Object.assign(pics, (doc.data() || {}).pictures || {});
+    followerPics = pics;
     renderScratch();
   }, () => {});
 }
