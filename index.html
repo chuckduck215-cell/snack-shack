@@ -11,8 +11,13 @@
 <!-- PAGE START (everything from here to PAGE END is also used to build the artifact) -->
 <header>
   <div class="wrap">
-    <h1>Scratch Game Tutorials</h1>
-    <p>Pick a game, then build it one step at a time!</p>
+    <div class="header-row">
+      <div>
+        <h1>Scratch Game Tutorials</h1>
+        <p>Pick a game, then build it one step at a time!</p>
+      </div>
+      <button id="scratch-button" class="header-button">🐱 My Scratch</button>
+    </div>
   </div>
 </header>
 
@@ -42,6 +47,12 @@
         <span class="hint">Works everywhere</span>
       </button>
     </div>
+  </section>
+
+  <!-- PAGE 4: your Scratch profile (drawn by scratch.js) -->
+  <section id="scratch-page" hidden>
+    <div><button class="small-button" id="scratch-home-button">← All games</button></div>
+    <div id="scratch-content"></div>
   </section>
 
   <!-- PAGE 3: the tutorial -->
@@ -80,5 +91,6 @@
 <!-- Our own code: the tutorial content, then the code that runs the page -->
 <script src="games.js"></script>
 <script src="app.js"></script>
+<script src="scratch.js"></script>
 </body>
 </html>
