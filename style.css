@@ -1,211 +1,153 @@
-/* ---------- Basics ---------- */
-* {
-  box-sizing: border-box;
+/* Layout: a stack of chunky game cards, then a one-step-at-a-time tutorial view. Colors borrow Scratch's block categories. */
+:root {
+  --bg: #fff7e8;
+  --bg2: #ffe6f2;
+  --surface: #ffffff;
+  --fg: #2d2a4a;
+  --muted: #6b6787;
+  --code-bg: #f7f6ff;
+  --code-line: #d9d6f5;
+  --tag-bg: #fff1cc;
+  --tag-fg: #8a5a00;
+  --track: #ffffff;
+  --shadow: rgba(45, 42, 74, 0.14);
+  --blue: #4c97ff;   --blue-dark: #3373cc;
+  --green: #2bb673;  --green-dark: #1f8a56;
+  --purple: #9966ff; --purple-dark: #774dcb;
+  --orange: #ff9f1a; --red: #e8455d; --pink: #ff5fa2; --yellow: #ffbf00;
+  --disabled: #c9c7d8; --disabled-dark: #a9a6bd;
+  --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1a2e; --bg2: #2a1d33; --surface: #2a2742; --fg: #f3f1ff; --muted: #b7b3d6;
+    --code-bg: #f7f6ff; --code-line: #4a4670; --tag-bg: #4a3a12; --tag-fg: #ffd977;
+    --track: #3a3658; --shadow: rgba(0, 0, 0, 0.4); --disabled: #4a4766; --disabled-dark: #34314c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1a2e; --bg2: #2a1d33; --surface: #2a2742; --fg: #f3f1ff; --muted: #b7b3d6;
+  --code-bg: #f7f6ff; --code-line: #4a4670; --tag-bg: #4a3a12; --tag-fg: #ffd977;
+  --track: #3a3658; --shadow: rgba(0, 0, 0, 0.4); --disabled: #4a4766; --disabled-dark: #34314c;
+  color-scheme: dark;
 }
 
+* { box-sizing: border-box; }
+[hidden] { display: none !important; } /* so hidden pages always stay hidden */
 body {
   margin: 0;
-  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
-  background: linear-gradient(160deg, #fff4d6 0%, #ffe0f0 50%, #dff3ff 100%);
-  background-attachment: fixed;
-  color: #2d2a4a;
+  font-family: var(--body);
+  font-size: 16px;
+  background: linear-gradient(170deg, var(--bg) 0%, var(--bg2) 100%) fixed;
+  background-color: var(--bg);
+  color: var(--fg);
   min-height: 100vh;
 }
-
-/* ---------- Header ---------- */
-header {
-  background: linear-gradient(90deg, #ff8c1a, #ff5fa2, #9966ff);
-  color: white;
-  text-align: center;
-  padding: 28px 16px 24px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
-header h1 {
-  margin: 0 0 6px;
-  font-size: 2rem;
-}
+/* Header */
+header { background: linear-gradient(90deg, var(--orange), var(--pink), var(--purple)); color: #fff; }
+header .wrap { padding-block: 28px 26px; display: flex; flex-direction: column; gap: 4px; }
+header h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1.1; text-wrap: balance; }
+header p { margin: 0; font-size: 1.1rem; font-weight: 700; opacity: 0.95; }
 
-header p {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-/* ---------- Game cards ---------- */
+/* Game cards */
 #game-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 20px;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding-block: 24px 48px;
 }
-
 .card {
-  background: white;
-  border-radius: 20px;
+  background: var(--surface);
+  border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 6px 18px var(--shadow);
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
+.card-top { font-size: 3.4rem; text-align: center; padding-block: 18px; line-height: 1.2; }
+.card-body { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.card h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1.1; }
+.card p { margin: 0; line-height: 1.45; flex: 1; color: var(--muted); }
+.meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.level { font-weight: 800; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; color: #fff; }
+.level.Easy { background: var(--green); }
+.level.Medium { background: var(--orange); }
+.level.Hard { background: var(--red); }
+.steps-count { font-size: 0.9rem; color: var(--muted); font-weight: 700; }
 
-/* The colored top of each card with the big emoji */
-.card-top {
-  font-size: 3.5rem;
-  text-align: center;
-  padding: 20px 0;
-}
-
-.card-body {
-  padding: 16px 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-}
-
-.card h2 {
-  margin: 0;
-  font-size: 1.4rem;
-}
-
-.card p {
-  margin: 0;
-  line-height: 1.4;
-  flex: 1;
-}
-
-/* Difficulty labels */
-.level {
-  align-self: flex-start;
-  font-weight: bold;
-  font-size: 0.85rem;
-  padding: 4px 12px;
-  border-radius: 999px;
-  color: white;
-}
-
-.level.Easy   { background: #2bb673; }
-.level.Medium { background: #ff9f1a; }
-.level.Hard   { background: #e8455d; }
-
-/* ---------- Buttons ---------- */
+/* Buttons */
 button {
-  font: inherit;
-  font-weight: bold;
-  font-size: 1.05rem;
-  border: none;
-  border-radius: 14px;
-  padding: 14px 20px;
-  cursor: pointer;
-  color: white;
-  background: #4c97ff;              /* Scratch blue */
-  box-shadow: 0 4px 0 #3373cc;
-  transition: transform 0.1s;
+  font: inherit; font-weight: 800; font-size: 1.05rem;
+  border: none; border-radius: 14px; padding: 14px 20px; cursor: pointer;
+  color: #fff; background: var(--blue); box-shadow: 0 4px 0 var(--blue-dark);
+  transition: transform 0.08s;
 }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--blue-dark); }
+button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+button:disabled { background: var(--disabled); box-shadow: 0 4px 0 var(--disabled-dark); cursor: default; transform: none; }
+.small-button { font-size: 0.95rem; padding: 10px 16px; background: var(--purple); box-shadow: 0 4px 0 var(--purple-dark); }
+.small-button:active { box-shadow: 0 1px 0 var(--purple-dark); }
 
-button:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #3373cc;
+/* Tutorial */
+#tutorial { max-width: 800px; margin: 0 auto; padding-block: 20px 48px; }
+#tutorial h2 { font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1.1; margin: 18px 0 12px; }
+.progress { height: 14px; background: var(--track); border-radius: 999px; overflow: hidden; }
+#progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--yellow), var(--pink)); transition: width 0.3s; }
+#step-count { font-weight: 800; margin: 8px 0 14px; }
+.step-box { background: var(--surface); border-radius: 22px; padding: 20px; box-shadow: 0 6px 18px var(--shadow); min-width: 0; }
+.sprite-tag { display: inline-block; margin: 0 0 10px; background: var(--tag-bg); color: var(--tag-fg); font-weight: 800; font-size: 0.9rem; padding: 4px 12px; border-radius: 999px; }
+#step-text { font-size: 1.2rem; line-height: 1.5; margin: 0 0 16px; }
+#step-code { background: var(--code-bg); border: 2px dashed var(--code-line); border-radius: 14px; padding: 14px; overflow-x: auto; }
+#step-code pre { margin: 0; }
+.nav-buttons { display: flex; gap: 12px; margin-top: 20px; }
+.nav-buttons button { flex: 1; }
+#next-button { background: var(--green); box-shadow: 0 4px 0 var(--green-dark); }
+#next-button:active { box-shadow: 0 1px 0 var(--green-dark); }
+
+/* Finished screen */
+#done { text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; padding-block: 28px; }
+#done .big { font-size: 4rem; line-height: 1; }
+#done h3 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.8rem; line-height: 1.15; text-wrap: balance; }
+#done p { margin: 0; font-size: 1.1rem; line-height: 1.5; max-width: 34ch; }
+
+/* "How will people play?" picker */
+#mode-picker { max-width: 800px; margin: 0 auto; padding-block: 20px 48px; display: flex; flex-direction: column; gap: 16px; }
+#mode-picker h2 { font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1.1; margin: 0; text-wrap: balance; }
+#mode-picker > p { margin: 0; font-size: 1.1rem; color: var(--muted); }
+.mode-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.mode-options button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 20px 16px; text-align: center;
 }
+.mode-options .icon { font-size: 2.6rem; line-height: 1; }
+.mode-options .label { font-family: var(--display); font-size: 1.4rem; line-height: 1.1; }
+.mode-options .hint { font-weight: 700; font-size: 0.95rem; opacity: 0.92; }
+.mode-options [data-mode="mobile"] { background: var(--pink); box-shadow: 0 4px 0 #c94580; }
+.mode-options [data-mode="pc"] { background: var(--blue); box-shadow: 0 4px 0 var(--blue-dark); }
+.mode-options [data-mode="both"] { background: var(--purple); box-shadow: 0 4px 0 var(--purple-dark); }
+.mode-options button:active { box-shadow: none; }
 
-button:disabled {
-  background: #c5c5d2;
-  box-shadow: 0 4px 0 #a5a5b5;
-  cursor: default;
+.tutorial-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.mode-chip {
+  font-size: 0.9rem; padding: 8px 14px; border-radius: 999px;
+  background: var(--surface); color: var(--fg); box-shadow: 0 2px 0 var(--code-line);
 }
+.mode-chip:active { box-shadow: none; }
 
-.small-button {
-  font-size: 0.95rem;
-  padding: 10px 16px;
-  background: #9966ff;
-  box-shadow: 0 4px 0 #774dcb;
-}
-
-/* ---------- Tutorial page ---------- */
-#tutorial {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px 16px 48px;
-}
-
-#tutorial h2 {
-  font-size: 1.7rem;
-  margin: 18px 0 12px;
-}
-
-.progress {
-  height: 14px;
-  background: white;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-#progress-fill {
-  height: 100%;
-  width: 0;
-  background: linear-gradient(90deg, #ffbf00, #ff5fa2);
-  transition: width 0.3s;
-}
-
-#step-count {
-  font-weight: bold;
-  margin: 8px 0 14px;
-}
-
-.step-box {
-  background: white;
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-}
-
-.sprite-tag {
-  display: inline-block;
-  margin: 0 0 10px;
-  background: #fff1cc;
-  color: #8a5a00;
-  font-weight: bold;
-  font-size: 0.9rem;
-  padding: 4px 12px;
-  border-radius: 999px;
-}
-
-#step-text {
-  font-size: 1.2rem;
-  line-height: 1.5;
-  margin: 0 0 16px;
-}
-
-/* The box that holds the Scratch blocks picture.
-   If the blocks are wider than a phone screen, you can swipe sideways. */
-#step-code {
-  background: #f9f9ff;
-  border: 2px dashed #d6d6f5;
-  border-radius: 14px;
-  padding: 14px;
-  overflow-x: auto;
-}
-
-.nav-buttons {
-  display: flex;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.nav-buttons button {
-  flex: 1;
-}
-
-#next-button {
-  background: #2bb673;
-  box-shadow: 0 4px 0 #1f8a56;
-}
-
-/* ---------- Phone tweaks ---------- */
 @media (max-width: 500px) {
-  header h1 { font-size: 1.6rem; }
   #step-text { font-size: 1.1rem; }
   .step-box { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #progress-fill, button { transition: none; }
 }

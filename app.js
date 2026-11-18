@@ -1,24 +1,28 @@
 // app.js — the code that makes the page work.
 // The tutorial content itself lives in games.js.
 
-// Grab the parts of the page we need to change.
-const gameList     = document.getElementById("game-list");
-const tutorialPage = document.getElementById("tutorial");
-const titleText    = document.getElementById("tutorial-title");
-const stepCount    = document.getElementById("step-count");
-const progressFill = document.getElementById("progress-fill");
-const spriteTag    = document.getElementById("step-sprite");
-const stepText     = document.getElementById("step-text");
-const stepCode     = document.getElementById("step-code");
-const backButton   = document.getElementById("back-button");
-const nextButton   = document.getElementById("next-button");
-const homeButton   = document.getElementById("home-button");
+const $ = (id) => document.getElementById(id);
 
-// Which game and which step we're on right now.
-let currentGame = null;
+const modeNames = {
+  mobile: "📱 Phone or tablet",
+  pc: "💻 Computer",
+  both: "🔀 Both",
+};
+
+let currentGame = null;  // the game we're building
+let currentMode = null;  // "mobile", "pc" or "both"
+let steps = [];          // that game's steps for the chosen mode
 let currentStep = 0;
 
-// ---------- Page 1: show a card for every game ----------
+// Show only one page at a time: "game-list", "mode-picker" or "tutorial".
+function showPage(id) {
+  for (const page of ["game-list", "mode-picker", "tutorial"]) {
+    $(page).hidden = page !== id;
+  }
+  window.scrollTo({ top: 0 });
+}
+
+// ---------- Page 1: a card for every game ----------
 function showGameCards() {
   for (const game of games) {
     const card = document.createElement("div");
@@ -27,79 +31,99 @@ function showGameCards() {
       <div class="card-top" style="background:${game.color}">${game.emoji}</div>
       <div class="card-body">
         <h2>${game.name}</h2>
-        <span class="level ${game.level}">${game.level}</span>
+        <div class="meta"><span class="level ${game.level}">${game.level}</span></div>
         <p>${game.description}</p>
         <button>Start Tutorial</button>
-      </div>
-    `;
-    card.querySelector("button").addEventListener("click", () => startTutorial(game));
-    gameList.appendChild(card);
+      </div>`;
+    card.querySelector("button").addEventListener("click", () => askMode(game));
+    $("game-list").appendChild(card);
   }
 }
 
-// ---------- Page 2: the tutorial ----------
-function startTutorial(game) {
+// ---------- Page 2: phone, computer, or both? ----------
+function askMode(game) {
   currentGame = game;
+  $("picker-title").textContent = game.emoji + " " + game.name;
+  showPage("mode-picker");
+}
+
+// Build the list of steps for the chosen mode.
+// A step can have its own pc / mobile / both version (see games.js).
+function stepsFor(game, mode) {
+  const list = [];
+  for (const step of game.steps) {
+    if (step[mode] === null) continue;            // this step is skipped for this mode
+    list.push({ ...step, ...(step[mode] || {}) }); // use the special version if there is one
+  }
+  return list;
+}
+
+function startTutorial(mode) {
+  currentMode = mode;
+  steps = stepsFor(currentGame, mode);
   currentStep = 0;
-  gameList.hidden = true;
-  tutorialPage.hidden = false;
-  titleText.textContent = game.emoji + " " + game.name;
+  $("tutorial-title").textContent = currentGame.emoji + " " + currentGame.name;
+  $("mode-chip").textContent = "Playing on: " + modeNames[mode] + " · Change";
+  showPage("tutorial");
   showStep();
 }
 
+// ---------- Page 3: the tutorial ----------
 function showStep() {
-  const step = currentGame.steps[currentStep];
-  const total = currentGame.steps.length;
+  const step = steps[currentStep];
+  const total = steps.length;
+  $("step-box").hidden = false;
+  $("nav-buttons").hidden = false;
+  $("done").hidden = true;
 
-  stepCount.textContent = `Step ${currentStep + 1} of ${total}`;
-  progressFill.style.width = ((currentStep + 1) / total) * 100 + "%";
-  spriteTag.textContent = "🎭 " + step.sprite;
-  stepText.textContent = step.text;
+  $("step-count").textContent = `Step ${currentStep + 1} of ${total}`;
+  $("progress-fill").style.width = ((currentStep + 1) / total) * 100 + "%";
+  $("step-sprite").textContent = "🎭 " + step.sprite;
+  $("step-text").textContent = step.text;
 
   // Put the block text on the page, then ask scratchblocks to draw it.
-  stepCode.innerHTML = "";
+  const box = $("step-code");
+  box.innerHTML = "";
   const pre = document.createElement("pre");
   pre.className = "blocks";
   pre.textContent = step.code;
-  stepCode.appendChild(pre);
-  scratchblocks.renderMatching("#step-code pre.blocks", {
-    style: "scratch3",
-    languages: ["en"],
-    scale: window.innerWidth < 600 ? 0.65 : 1, // smaller blocks on phones
-  });
+  box.appendChild(pre);
+  if (window.scratchblocks) {
+    scratchblocks.renderMatching("#step-code pre.blocks", {
+      style: "scratch3",
+      languages: ["en"],
+      scale: window.innerWidth < 600 ? 0.65 : 1, // smaller blocks on phones
+    });
+  }
 
-  // Turn the buttons on/off depending on where we are.
-  backButton.disabled = currentStep === 0;
-  nextButton.textContent = currentStep === total - 1 ? "Finish 🎉" : "Next ▶";
-
+  $("back-button").disabled = currentStep === 0;
+  $("next-button").textContent = currentStep === total - 1 ? "Finish 🎉" : "Next ▶";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function goHome() {
-  tutorialPage.hidden = true;
-  gameList.hidden = false;
-  window.scrollTo({ top: 0 });
+function showDone() {
+  $("step-box").hidden = true;
+  $("nav-buttons").hidden = true;
+  $("done").hidden = false;
+  $("step-count").textContent = "All done!";
+  $("done-title").textContent = "You built " + currentGame.name + "!";
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 // ---------- Buttons ----------
-nextButton.addEventListener("click", () => {
-  if (currentStep < currentGame.steps.length - 1) {
-    currentStep++;
-    showStep();
-  } else {
-    alert("🎉 You built " + currentGame.name + "! Click the green flag and play!");
-    goHome();
-  }
+$("next-button").addEventListener("click", () => {
+  if (currentStep < steps.length - 1) { currentStep++; showStep(); }
+  else showDone();
 });
-
-backButton.addEventListener("click", () => {
-  if (currentStep > 0) {
-    currentStep--;
-    showStep();
-  }
+$("back-button").addEventListener("click", () => {
+  if (currentStep > 0) { currentStep--; showStep(); }
 });
+for (const button of document.querySelectorAll(".mode-options button")) {
+  button.addEventListener("click", () => startTutorial(button.dataset.mode));
+}
+$("mode-chip").addEventListener("click", () => askMode(currentGame));
+$("home-button").addEventListener("click", () => showPage("game-list"));
+$("picker-home-button").addEventListener("click", () => showPage("game-list"));
+$("again-button").addEventListener("click", () => showPage("game-list"));
 
-homeButton.addEventListener("click", goHome);
-
-// Start!
 showGameCards();

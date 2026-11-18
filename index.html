@@ -2,49 +2,83 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Scratch Game Tutorials</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-  <!-- Top banner -->
-  <header>
-    <h1>🐱 Scratch Game Tutorials</h1>
+<!-- PAGE START (everything from here to PAGE END is also used to build the artifact) -->
+<header>
+  <div class="wrap">
+    <h1>Scratch Game Tutorials</h1>
     <p>Pick a game, then build it one step at a time!</p>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
   <!-- PAGE 1: the list of game cards (filled in by app.js) -->
   <main id="game-list"></main>
 
-  <!-- PAGE 2: the tutorial (hidden until you press "Start Tutorial") -->
-  <section id="tutorial" hidden>
-    <button id="home-button" class="small-button">← All games</button>
-
-    <h2 id="tutorial-title"></h2>
-
-    <div class="progress">
-      <div id="progress-fill"></div>
+  <!-- PAGE 2: asks how people will play, before the tutorial starts -->
+  <section id="mode-picker" hidden>
+    <div><button class="small-button" id="picker-home-button">← All games</button></div>
+    <h2 id="picker-title"></h2>
+    <p>How will people play your game? Some steps change to match.</p>
+    <div class="mode-options">
+      <button data-mode="mobile">
+        <span class="icon">📱</span>
+        <span class="label">Phone or tablet</span>
+        <span class="hint">Tap and touch the screen</span>
+      </button>
+      <button data-mode="pc">
+        <span class="icon">💻</span>
+        <span class="label">Computer</span>
+        <span class="hint">Keyboard and mouse</span>
+      </button>
+      <button data-mode="both">
+        <span class="icon">🔀</span>
+        <span class="label">Both</span>
+        <span class="hint">Works everywhere</span>
+      </button>
     </div>
+  </section>
+
+  <!-- PAGE 3: the tutorial -->
+  <section id="tutorial" hidden>
+    <div class="tutorial-top">
+      <button id="home-button" class="small-button">← All games</button>
+      <button id="mode-chip" class="mode-chip"></button>
+    </div>
+    <h2 id="tutorial-title"></h2>
+    <div class="progress"><div id="progress-fill"></div></div>
     <p id="step-count"></p>
 
-    <div class="step-box">
+    <div class="step-box" id="step-box">
       <p id="step-sprite" class="sprite-tag"></p>
       <p id="step-text"></p>
       <div id="step-code"></div>
     </div>
 
-    <div class="nav-buttons">
+    <div class="step-box" id="done" hidden>
+      <div class="big">🎉</div>
+      <h3 id="done-title"></h3>
+      <p>Click the green flag in Scratch and play your game. Then try changing the numbers to make it your own!</p>
+      <button id="again-button">Pick another game</button>
+    </div>
+
+    <div class="nav-buttons" id="nav-buttons">
       <button id="back-button">◀ Back</button>
       <button id="next-button">Next ▶</button>
     </div>
   </section>
+</div>
+<!-- PAGE END -->
 
-  <!-- scratchblocks turns text like "when green flag clicked" into real-looking blocks -->
-  <script src="https://cdn.jsdelivr.net/npm/scratchblocks@3.6.4/build/scratchblocks.min.js"></script>
-
-  <!-- Our own code: the tutorial content, then the code that runs the page -->
-  <script src="games.js"></script>
-  <script src="app.js"></script>
+<!-- scratchblocks turns text like "when green flag clicked" into real-looking blocks -->
+<script src="https://cdn.jsdelivr.net/npm/scratchblocks@3.6.4/build/scratchblocks.min.js"></script>
+<!-- Our own code: the tutorial content, then the code that runs the page -->
+<script src="games.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
