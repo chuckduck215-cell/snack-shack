@@ -1,0 +1,211 @@
+/* ---------- Basics ---------- */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(160deg, #fff4d6 0%, #ffe0f0 50%, #dff3ff 100%);
+  background-attachment: fixed;
+  color: #2d2a4a;
+  min-height: 100vh;
+}
+
+/* ---------- Header ---------- */
+header {
+  background: linear-gradient(90deg, #ff8c1a, #ff5fa2, #9966ff);
+  color: white;
+  text-align: center;
+  padding: 28px 16px 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+header h1 {
+  margin: 0 0 6px;
+  font-size: 2rem;
+}
+
+header p {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+/* ---------- Game cards ---------- */
+#game-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.card {
+  background: white;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+}
+
+/* The colored top of each card with the big emoji */
+.card-top {
+  font-size: 3.5rem;
+  text-align: center;
+  padding: 20px 0;
+}
+
+.card-body {
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.card p {
+  margin: 0;
+  line-height: 1.4;
+  flex: 1;
+}
+
+/* Difficulty labels */
+.level {
+  align-self: flex-start;
+  font-weight: bold;
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: white;
+}
+
+.level.Easy   { background: #2bb673; }
+.level.Medium { background: #ff9f1a; }
+.level.Hard   { background: #e8455d; }
+
+/* ---------- Buttons ---------- */
+button {
+  font: inherit;
+  font-weight: bold;
+  font-size: 1.05rem;
+  border: none;
+  border-radius: 14px;
+  padding: 14px 20px;
+  cursor: pointer;
+  color: white;
+  background: #4c97ff;              /* Scratch blue */
+  box-shadow: 0 4px 0 #3373cc;
+  transition: transform 0.1s;
+}
+
+button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #3373cc;
+}
+
+button:disabled {
+  background: #c5c5d2;
+  box-shadow: 0 4px 0 #a5a5b5;
+  cursor: default;
+}
+
+.small-button {
+  font-size: 0.95rem;
+  padding: 10px 16px;
+  background: #9966ff;
+  box-shadow: 0 4px 0 #774dcb;
+}
+
+/* ---------- Tutorial page ---------- */
+#tutorial {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+#tutorial h2 {
+  font-size: 1.7rem;
+  margin: 18px 0 12px;
+}
+
+.progress {
+  height: 14px;
+  background: white;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#progress-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #ffbf00, #ff5fa2);
+  transition: width 0.3s;
+}
+
+#step-count {
+  font-weight: bold;
+  margin: 8px 0 14px;
+}
+
+.step-box {
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.sprite-tag {
+  display: inline-block;
+  margin: 0 0 10px;
+  background: #fff1cc;
+  color: #8a5a00;
+  font-weight: bold;
+  font-size: 0.9rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+#step-text {
+  font-size: 1.2rem;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+/* The box that holds the Scratch blocks picture.
+   If the blocks are wider than a phone screen, you can swipe sideways. */
+#step-code {
+  background: #f9f9ff;
+  border: 2px dashed #d6d6f5;
+  border-radius: 14px;
+  padding: 14px;
+  overflow-x: auto;
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.nav-buttons button {
+  flex: 1;
+}
+
+#next-button {
+  background: #2bb673;
+  box-shadow: 0 4px 0 #1f8a56;
+}
+
+/* ---------- Phone tweaks ---------- */
+@media (max-width: 500px) {
+  header h1 { font-size: 1.6rem; }
+  #step-text { font-size: 1.1rem; }
+  .step-box { padding: 16px; }
+}
