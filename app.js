@@ -14,9 +14,9 @@ let currentMode = null;  // "mobile", "pc" or "both"
 let steps = [];          // that game's steps for the chosen mode
 let currentStep = 0;
 
-// Show only one page at a time: "game-list", "mode-picker", "tutorial" or "scratch-page".
+// Show only one page at a time: "game-list", "mode-picker" or "tutorial".
 function showPage(id) {
-  for (const page of ["game-list", "mode-picker", "tutorial", "scratch-page"]) {
+  for (const page of ["game-list", "mode-picker", "tutorial"]) {
     $(page).hidden = page !== id;
   }
   window.scrollTo({ top: 0 });
