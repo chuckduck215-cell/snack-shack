@@ -65,6 +65,7 @@ function stepsFor(game, mode) {
 }
 
 function startTutorial(mode) {
+  if (typeof helperReset === "function") helperReset();   // a new tutorial starts a new helper chat
   currentMode = mode;
   steps = stepsFor(currentGame, mode);
   currentStep = 0;

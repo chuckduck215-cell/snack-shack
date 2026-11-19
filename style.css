@@ -181,6 +181,33 @@ button:disabled { background: var(--soft); color: var(--muted); box-shadow: none
 .mini-asset img { height: 32px; width: auto; max-width: 56px; }
 .mini-asset .plain-button { padding: 3px 8px; font-size: 0.85rem; background: var(--card); color: var(--blue); box-shadow: none; border-width: 2px; }
 
+/* AI Helper */
+.helper-button { background: var(--purple); }
+.helper-panel { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.helper-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.helper-top h3 { margin: 0; font-size: 1.6rem; }
+.helper-note { margin: 0; font-size: 0.92rem; color: var(--muted); line-height: 1.45; }
+.helper-log { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+.helper-log:empty { display: none; }
+.helper-msg { border: 2px solid var(--line); border-radius: 8px; padding: 8px 12px; max-width: 92%; line-height: 1.5; min-width: 0; overflow-x: auto; }
+.helper-msg p { margin: 0 0 6px; }
+.helper-msg p:last-child { margin-bottom: 0; }
+.helper-msg.you { align-self: flex-end; background: var(--yellow); color: #1d1b26; }
+.helper-msg.ai { align-self: flex-start; background: var(--code-bg); color: #1d1b26; }
+.helper-msg .thinking { color: #55515f; font-style: italic; }
+.helper-msg .note { color: #8a2e3b; font-weight: 700; }
+.helper-msg pre { margin: 6px 0; }
+.helper-code { white-space: pre-wrap; font-size: 0.9rem; background: #fff; border: 1px dashed #aaa; padding: 6px; border-radius: 6px; }
+.helper-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 0.88rem; padding: 6px 12px; background: var(--card); color: var(--ink); box-shadow: 2px 2px 0 var(--shade); }
+.helper-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.helper-form input {
+  flex: 1 1 200px; min-width: 0; font: inherit; font-size: 1.05rem; padding: 10px 12px;
+  border-radius: 8px; border: 2.5px solid var(--line); background: var(--card); color: var(--ink);
+}
+.helper-form input:focus { outline: 3px solid var(--yellow); outline-offset: 1px; }
+#helper-send { background: var(--purple); }
+
 /* Game cards' buttons and the "Try it" window */
 .card-buttons { display: flex; gap: 10px; }
 .card-buttons button { flex: 1; padding: 11px 8px; }
