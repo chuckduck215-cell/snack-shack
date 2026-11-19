@@ -358,6 +358,13 @@ async function copyAsk() {
   }
 }
 
+// "in about 40 seconds": Claude checks once a minute after the last check.
+function nextCheckText() {
+  if (!checkedAt) return "in about a minute";
+  const secs = Math.round((new Date(checkedAt).getTime() + 60000 - Date.now()) / 1000);
+  return secs > 5 ? "in about " + secs + " seconds" : "any second now";
+}
+
 function isLive() {
   return !!checkedAt && Date.now() - new Date(checkedAt).getTime() < 5 * 60000;
 }
@@ -391,7 +398,7 @@ function waitingForData(name) {
   const text = !scratchDb
     ? "This version of the page can't load Scratch data by itself, but you can open the profile on Scratch any time."
     : isLive()
-      ? "Linked! Claude will load this account's followers and projects within a minute or two."
+      ? `Loading <strong>${esc(name)}</strong>… it will show up at Claude's next check, <span data-countdown>${esc(nextCheckText())}</span>. Pictures arrive one check later.`
       : "Linked! Claude loads followers and projects, but auto-refresh is off right now.";
   return `
     ${profileHeader(name, null, `<p class="muted">Linked ✔</p>`)}
@@ -489,6 +496,11 @@ function fullProfile(name, p) {
 
     ${safetyNote()}`;
 }
+
+// Count down to the next check every second while an account is loading.
+setInterval(() => {
+  for (const el of document.querySelectorAll("[data-countdown]")) el.textContent = nextCheckText();
+}, 1000);
 
 // Keep the "x min ago" labels fresh without redrawing the whole page.
 setInterval(() => {

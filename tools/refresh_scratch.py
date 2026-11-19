@@ -69,10 +69,13 @@ def get_picture(url, size, jpeg=False):
     return f"data:image/{kind};base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def cached_picture(work, key, url, size, jpeg=False, stamp=""):
-    """Re-download a picture only when it's old (or `stamp` changed)."""
+def cached_picture(work, key, url, size, jpeg=False, stamp="", quick=False):
+    """Re-download a picture only when it's old (or `stamp` changed).
+    quick=True never downloads: it only uses pictures we already have."""
     path = os.path.join(work, "pics", hashlib.sha1(key.encode()).hexdigest() + ".json")
     old = load(path, None)
+    if quick:
+        return (old or {}).get("uri") or None
     if old and old.get("stamp") == stamp and time.time() - old.get("t", 0) < PIC_MAX_AGE:
         return old.get("uri") or None
     try:
@@ -120,6 +123,9 @@ def digest(data):
 # ---------- one account ----------
 
 def fetch_account(work, username, prev, now, notes):
+    # A brand-new account is shown as fast as possible: profile, followers and
+    # projects now, followers' pictures and project thumbnails on the next check.
+    quick = not prev
     u = urllib.parse.quote(username)
     user = get_json(f"/users/{u}")
     followers, f_capped = paged(f"/users/{u}/followers", CAP)
@@ -205,7 +211,7 @@ def fetch_account(work, username, prev, now, notes):
         pics = {}
         for n in with_pics[i:i + AVATARS_PER_DOC]:
             url = by_name[n].get("profile", {}).get("images", {}).get("32x32")
-            pic = cached_picture(work, "u:" + n.lower(), url, (32, 32)) if url else None
+            pic = cached_picture(work, "u:" + n.lower(), url, (32, 32), quick=quick) if url else None
             if pic:
                 pics[n] = pic
         avatar_docs.append({"pictures": pics})
@@ -214,7 +220,7 @@ def fetch_account(work, username, prev, now, notes):
         pics = {}
         for p in plist[i:i + THUMBS_PER_DOC]:
             pic = cached_picture(work, f"p:{p['id']}", CDN.format(p["id"]), (160, 120),
-                                 jpeg=True, stamp=str(p.get("modified")))
+                                 jpeg=True, stamp=str(p.get("modified")), quick=quick)
             if pic:
                 pics[str(p["id"])] = pic
         thumb_docs.append({"pictures": pics})
