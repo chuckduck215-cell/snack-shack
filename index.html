@@ -53,7 +53,7 @@
     <div class="tutorial-actions">
       <button id="try-button" class="try-button">Play the finished game</button>
       <button id="assets-button" class="assets-button">Download sprites &amp; backdrops</button>
-      <button id="helper-button" class="helper-button">Ask the AI Helper</button>
+      <button id="helper-button" class="helper-button">Ask Blip (AI buddy)</button>
     </div>
     <div id="assets-panel" class="step-box" hidden></div>
     <h2 id="tutorial-title"></h2>
@@ -101,23 +101,33 @@
   </div>
 </div>
 <!-- The AI Helper: a round button in the corner and a chat window (run by helper.js) -->
-<button id="helper-fab" class="helper-fab" aria-label="Open the AI Helper">Helper</button>
+<button id="helper-fab" class="helper-fab" aria-label="Open Blip, the AI buddy"><span class="blip-face" aria-hidden="true"></span>Blip</button>
 <div id="helper-panel" class="helper-panel" role="dialog" aria-labelledby="helper-title" hidden>
   <div class="helper-top">
-    <h3 id="helper-title">AI Helper</h3>
+    <h3 id="helper-title"><span class="blip-face" aria-hidden="true"></span>Blip</h3>
     <button id="helper-new" class="small-button" type="button">New chat</button>
-    <button id="helper-close" class="small-button" type="button" aria-label="Close helper">Close</button>
+    <button id="helper-close" class="small-button" type="button" aria-label="Close Blip">Close</button>
   </div>
   <p id="helper-status" class="helper-status" hidden></p>
-  <p class="helper-note">The helper is an AI (Claude). It knows this tutorial, but it can make mistakes, so check its ideas in Scratch. Never share your name, password or other personal info.</p>
+  <p class="helper-note">Blip is an AI buddy (powered by Claude). It knows these tutorials and can look at your project, but it can make mistakes, so test its ideas in Scratch. Never share your name, password or other personal info.</p>
+      <div class="project-box">
+        <div class="project-row">
+          <button id="project-add" class="small-button" type="button">Add my project</button>
+          <button id="project-remove" class="small-button" type="button" hidden>Remove</button>
+          <input id="project-file" type="file" accept=".sb3,.json" hidden>
+        </div>
+        <p id="project-status" class="project-status"></p>
+        <p class="project-how">In Scratch, choose <strong>File → Save to your computer</strong>, then pick that .sb3 file here. Blip reads it right on this page.</p>
+      </div>
   <div id="helper-log" class="helper-log" aria-live="polite"></div>
   <div class="helper-chips">
     <button type="button" class="chip" data-ask="explain">Explain this step</button>
+        <button type="button" class="chip" data-ask="check">Check my project</button>
     <button type="button" class="chip" data-ask="broken">My code isn't working</button>
     <button type="button" class="chip" data-ask="idea">Make it cooler</button>
   </div>
   <form id="helper-form" class="helper-form">
-    <input id="helper-input" type="text" autocomplete="off" maxlength="500" aria-label="Your question" placeholder="Ask a question about this game">
+    <input id="helper-input" type="text" autocomplete="off" maxlength="500" aria-label="Your question" placeholder="Ask Blip anything about your game">
     <button id="helper-send" type="submit">Ask</button>
     <button id="helper-stop" type="button" class="small-button" hidden>Stop</button>
   </form>
@@ -126,6 +136,8 @@
 
 <!-- scratchblocks turns text like "when green flag clicked" into real-looking blocks -->
 <script src="https://cdn.jsdelivr.net/npm/scratchblocks@3.6.4/build/scratchblocks.min.js"></script>
+<!-- JSZip opens Scratch project files (.sb3 files are zip files) for Blip -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <!-- Our own code: the tutorial content, then the code that runs the page -->
 <script src="games.js"></script>
 <script src="app.js"></script>

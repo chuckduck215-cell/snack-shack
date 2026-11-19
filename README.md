@@ -13,7 +13,7 @@ to load the scratchblocks library, which draws the Scratch blocks).
 - `app.js` — the code that shows the cards and the Next/Back buttons
 - `demos.js` — playable "Try it" versions of all 10 games. Each one copies its tutorial's finished Scratch blocks exactly (same numbers, 30 frames a second, Scratch coordinates)
 - `art.js` and `art/` — game art by [Kenney](https://kenney.nl) (CC0, free for any use), resized for the games
-- `helper.js` — the AI Helper: ask Claude questions about the tutorial you're on (works in the Claude artifact version)
+- `helper.js` — Blip, the AI buddy: ask about the tutorial you're on, or add your own `.sb3` project so Blip can check your code (works in the Claude artifact version)
 - `assets.js` — ready-made sprites and backdrops (SVG) for every game, with Download buttons
 
 ## Credits

@@ -189,6 +189,16 @@ button:disabled { background: var(--soft); color: var(--muted); box-shadow: none
   width: min(440px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 32px)); overflow-y: auto;
   background: var(--card); border: 2.5px solid var(--line); border-radius: 10px; box-shadow: 6px 6px 0 var(--shade); padding: 16px;
 }
+.blip-face {
+  display: inline-block; width: 26px; height: 26px; margin-right: 8px; vertical-align: -4px; border-radius: 8px;
+  background: radial-gradient(circle at 35% 42%, #1d1b26 0 3px, transparent 3.5px), radial-gradient(circle at 65% 42%, #1d1b26 0 3px, transparent 3.5px), var(--yellow);
+  border: 2.5px solid var(--line);
+}
+.helper-fab .blip-face { display: block; margin: 0 auto 2px; }
+.project-box { border: 2px dashed var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.project-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.project-status { margin: 0; font-weight: 700; }
+.project-how { margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.4; }
 .helper-fab {
   position: fixed; z-index: 24; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   width: 74px; height: 74px; border-radius: 50%; padding: 0; background: var(--purple); font-size: 0.95rem;
