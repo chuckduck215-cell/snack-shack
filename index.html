@@ -61,6 +61,8 @@
       <button id="home-button" class="small-button">← All games</button>
       <button id="mode-chip" class="mode-chip"></button>
     </div>
+    <button id="assets-button" class="assets-button">🎨 Sprites &amp; backdrops for this game</button>
+    <div id="assets-panel" class="step-box" hidden></div>
     <h2 id="tutorial-title"></h2>
     <div class="progress"><div id="progress-fill"></div></div>
     <p id="step-count"></p>
@@ -68,6 +70,7 @@
     <div class="step-box" id="step-box">
       <p id="step-sprite" class="sprite-tag"></p>
       <p id="step-text"></p>
+      <div id="step-assets"></div>
       <div id="step-code"></div>
     </div>
 
@@ -93,6 +96,7 @@
 <!-- Our own code: the tutorial content, then the code that runs the page -->
 <script src="games.js"></script>
 <script src="app.js"></script>
+<script src="assets.js"></script>
 <script src="scratch.js"></script>
 </body>
 </html>

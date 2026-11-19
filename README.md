@@ -11,6 +11,7 @@ to load the scratchblocks library, which draws the Scratch blocks).
 - `style.css` — the colors, fonts and phone-friendly layout
 - `games.js` — all the tutorial content (games and their steps). Edit this to add or change tutorials.
 - `app.js` — the code that shows the cards and the Next/Back buttons
+- `assets.js` — ready-made sprites and backdrops (SVG) for every game, with Download buttons
 - `scratch.js` — the "My Scratch" page. It only ever asks for a Scratch **username**, never a password.
 - `tools/refresh_scratch.py` — loads a user's public followers and projects from Scratch, for the artifact's "My Scratch" page
 

@@ -64,6 +64,10 @@ function startTutorial(mode) {
   currentStep = 0;
   $("tutorial-title").textContent = currentGame.emoji + " " + currentGame.name;
   $("mode-chip").textContent = "Playing on: " + modeNames[mode] + " · Change";
+  // Ready-made sprites and backdrops (from assets.js).
+  $("assets-panel").innerHTML = assetsPanel(currentGame.name);
+  $("assets-panel").hidden = true;
+  $("assets-button").hidden = !assets[currentGame.name];
   showPage("tutorial");
   showStep();
 }
@@ -80,6 +84,14 @@ function showStep() {
   $("progress-fill").style.width = ((currentStep + 1) / total) * 100 + "%";
   $("step-sprite").textContent = "🎭 " + step.sprite;
   $("step-text").textContent = step.text;
+
+  // The sprite or backdrop this step is about, ready to download.
+  const stepAssets = assetsForStep(currentGame.name, step.sprite);
+  $("step-assets").innerHTML = stepAssets.length
+    ? `<div class="step-assets"><span class="step-assets-label">Use ${stepAssets.length > 1 ? "these" : "this"}:</span>${stepAssets
+        .map(([name, kind, svgText]) => `<span class="mini-asset"><img src="${assetUrl(svgText)}" alt="">${name}<button class="plain-button" data-asset="${name}">Download</button></span>`)
+        .join("")}</div>`
+    : "";
 
   // Put the block text on the page, then ask scratchblocks to draw it.
   const box = $("step-code");
@@ -122,6 +134,7 @@ for (const button of document.querySelectorAll(".mode-options button")) {
   button.addEventListener("click", () => startTutorial(button.dataset.mode));
 }
 $("mode-chip").addEventListener("click", () => askMode(currentGame));
+$("assets-button").addEventListener("click", () => { $("assets-panel").hidden = !$("assets-panel").hidden; });
 $("home-button").addEventListener("click", () => showPage("game-list"));
 $("picker-home-button").addEventListener("click", () => showPage("game-list"));
 $("again-button").addEventListener("click", () => showPage("game-list"));
