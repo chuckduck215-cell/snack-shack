@@ -28,16 +28,40 @@ function arrowButton(label, path) {
     <path d="${path}" fill="#4c97ff"/><title>${label}</title>`);
 }
 
+// A glowing neon bar: soft see-through outlines around a bright core.
+// w and h are the size of the solid core; the glow adds 14 pixels on each side.
+function neonBar(w, h, color, light) {
+  const pad = 14, r = Math.min(w, h) / 2;
+  const layer = (grow, opacity, fill) =>
+    `<rect x="${pad - grow}" y="${pad - grow}" width="${w + grow * 2}" height="${h + grow * 2}" rx="${r + grow}" fill="${fill}" opacity="${opacity}"/>`;
+  const core = `<rect x="${pad + 2}" y="${pad + 2}" width="${w - 4}" height="${h - 4}" rx="${r - 2}" fill="${light}"/>`;
+  return svg(w + pad * 2, h + pad * 2, layer(13, 0.07, color) + layer(9, 0.12, color) + layer(5, 0.24, color) + layer(2, 0.5, color) + layer(0, 1, color) + core);
+}
+
+// A glowing neon ball with a white-hot middle.
+function neonBall(r, color, light) {
+  const c = r + 14;
+  const ring = (grow, opacity, fill) => `<circle cx="${c}" cy="${c}" r="${r + grow}" fill="${fill}" opacity="${opacity}"/>`;
+  return svg(c * 2, c * 2, ring(13, 0.08, color) + ring(9, 0.14, color) + ring(5, 0.28, color) + ring(2, 0.5, color) + ring(0, 1, color) +
+    ring(-3, 1, light) + `<circle cx="${c}" cy="${c}" r="${r / 3}" fill="#ffffff"/>`);
+}
+
 const assets = {
   "Pong": {
     sprites: {
-      "Paddle": svg(110, 18, `<rect x="2" y="2" width="106" height="14" rx="7" fill="#4c97ff" stroke="#3373cc" stroke-width="3"/>`),
-      "Ball": svg(24, 24, `<circle cx="12" cy="12" r="10" fill="#ffbf00" stroke="#cc8f00" stroke-width="3"/><circle cx="8" cy="8" r="3" fill="#fff6cc"/>`),
+      // Neon style. The tutorial uses "Paddle" and "Ball"; the other colors are extras —
+      // if you use one, rename the sprite to "Paddle" in Scratch.
+      "Paddle": neonBar(106, 10, "#2cff52", "#dcffe2"),
+      "Ball": neonBall(9, "#ffad1f", "#fff0c4"),
+      "Pink Paddle": neonBar(106, 10, "#ff36ec", "#ffe0fb"),
+      "Red Paddle": neonBar(10, 106, "#ff3b3b", "#ffdcdc"),
+      "Blue Paddle": neonBar(10, 106, "#4a58ff", "#e0e3ff"),
     },
     backdrops: {
-      "Pong Court": svg(480, 360, `<rect width="480" height="360" fill="#1d2b53"/>
-        <line x1="240" y1="0" x2="240" y2="340" stroke="#3b4d82" stroke-width="4" stroke-dasharray="14 12"/>
-        <circle cx="240" cy="170" r="50" fill="none" stroke="#3b4d82" stroke-width="4"/>
+      "Pong Court": svg(480, 360, `<rect width="480" height="360" fill="#0b0b1e"/>
+        <line x1="240" y1="0" x2="240" y2="340" stroke="#2a2a5c" stroke-width="4" stroke-dasharray="14 12"/>
+        <circle cx="240" cy="170" r="50" fill="none" stroke="#2a2a5c" stroke-width="4"/>
+        <rect x="0" y="338" width="480" height="22" fill="#ff0000" opacity="0.18"/>
         <rect x="0" y="348" width="480" height="12" fill="#ff0000"/>`),
     },
   },

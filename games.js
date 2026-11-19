@@ -65,7 +65,7 @@ end`,
       },
       {
         sprite: "Ball",
-        text: "Make the ball bounce off the paddle. Inside the forever loop, add an 'if touching Paddle' block. Inside it, flip the ball's direction and move it a little so it doesn't get stuck.",
+        text: "Make the ball bounce off the paddle. Inside the forever loop, add an 'if touching Paddle' block. Inside it, point the ball UP in a slightly random direction (between -30 and 30) and move it a little, so it always flies away from the paddle and never gets stuck.",
         code: `when green flag clicked
 go to x: (0) y: (0)
 point in direction (pick random (150) to (210))
@@ -73,7 +73,7 @@ forever
   move (8) steps
   if on edge, bounce
   if <touching (Paddle v)?> then
-    point in direction ((180) - (direction))
+    point in direction (pick random (-30) to (30))
     move (10) steps
   end
 end`,
@@ -97,7 +97,7 @@ forever
   move (8) steps
   if on edge, bounce
   if <touching (Paddle v)?> then
-    point in direction ((180) - (direction))
+    point in direction (pick random (-30) to (30))
     move (10) steps
     change [score v] by (1)
   end
@@ -482,35 +482,53 @@ end`,
       },
       {
         sprite: "Player",
-        text: "Walk left and right. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking.",
+        text: "Walk left and right. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into green, you step back, so you can't walk into walls.",
         code: `if <key (right arrow v) pressed?> then
   point in direction (90)
   change x by (5)
+  if <touching color [#00aa00]?> then
+    change x by (-5)
+  end
 end
 if <key (left arrow v) pressed?> then
   point in direction (-90)
   change x by (-5)
+  if <touching color [#00aa00]?> then
+    change x by (5)
+  end
 end`,
         mobile: {
-          text: "Walk left and right with the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking.",
+          text: "Walk left and right with the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into green, you step back, so you can't walk into walls.",
           code: `if <(right) = (1)> then
   point in direction (90)
   change x by (5)
+  if <touching color [#00aa00]?> then
+    change x by (-5)
+  end
 end
 if <(left) = (1)> then
   point in direction (-90)
   change x by (-5)
+  if <touching color [#00aa00]?> then
+    change x by (5)
+  end
 end`,
         },
         both: {
-          text: "Walk left and right with the arrow keys OR the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking.",
+          text: "Walk left and right with the arrow keys OR the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into green, you step back, so you can't walk into walls.",
           code: `if <<key (right arrow v) pressed?> or <(right) = (1)>> then
   point in direction (90)
   change x by (5)
+  if <touching color [#00aa00]?> then
+    change x by (-5)
+  end
 end
 if <<key (left arrow v) pressed?> or <(left) = (1)>> then
   point in direction (-90)
   change x by (-5)
+  if <touching color [#00aa00]?> then
+    change x by (5)
+  end
 end`,
         },
       },

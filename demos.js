@@ -117,9 +117,10 @@ function picture(gameName, name) {
 }
 
 // Draw a sprite at Scratch position (x, y), size w x h, turned to `dir`.
+let missingPicture = false;     // true if a picture wasn't loaded yet when drawing
 function sprite(ctx, gameName, name, x, y, w, h, dir = 90, flip = false) {
   const img = picture(gameName, name);
-  if (!img.complete) return;
+  if (!img.complete) { missingPicture = true; return; }
   ctx.save();
   ctx.translate(toScreenX(x), toScreenY(y));
   if (flip) ctx.scale(-1, 1);
@@ -130,7 +131,7 @@ function sprite(ctx, gameName, name, x, y, w, h, dir = 90, flip = false) {
 
 function backdrop(ctx, gameName, name) {
   const img = picture(gameName, name);
-  if (img.complete) ctx.drawImage(img, 0, 0, W, H);
+  if (img.complete) ctx.drawImage(img, 0, 0, W, H); else missingPicture = true;
 }
 
 function font(size, bold = true) {
@@ -193,10 +194,11 @@ const demos = {
      Paddle: go to x:0 y:-150, forever: set x to (mouse x)
      Ball:   go to x:0 y:0, point in direction (pick random 150 to 210)
              forever: move 8 steps, if on edge bounce,
-               if touching Paddle: point in direction (180 - direction), move 10 steps, change score by 1
+               if touching Paddle: point in direction (pick random -30 to 30), move 10 steps, change score by 1
                if touching color red: say "Game over!" for 1 second, stop all */
   "Pong": {
     help: "Move the paddle with your finger or the mouse.",
+    preview() { return { paddle: { x: -30, y: -150 }, ball: { x: 50, y: -40, dir: 200 }, score: 7 }; },
     start() { return { paddle: { x: 0, y: -150 }, ball: { x: 0, y: 0, dir: pickRandom(150, 210) }, score: 0 }; },
     update(s) {
       s.paddle.x = mouseX(); fence(s.paddle, 55, 9);
@@ -204,7 +206,7 @@ const demos = {
       move(b, 8);
       bounceOnEdge(b, 12, 12);
       if (boxesTouch(box(b, 10, 10), box(s.paddle, 54, 8))) {
-        b.dir = wrapDir(180 - b.dir);
+        b.dir = pickRandom(-30, 30);
         move(b, 10);
         s.score++;
       }
@@ -212,8 +214,8 @@ const demos = {
     },
     draw(ctx, s) {
       backdrop(ctx, "Pong", "Pong Court");
-      sprite(ctx, "Pong", "Paddle", s.paddle.x, s.paddle.y, 110, 18);
-      sprite(ctx, "Pong", "Ball", s.ball.x, s.ball.y, 24, 24);
+      sprite(ctx, "Pong", "Paddle", s.paddle.x, s.paddle.y, 134, 38);
+      sprite(ctx, "Pong", "Ball", s.ball.x, s.ball.y, 46, 46);
       drawBubble(ctx, s, "ball", s.ball.x, s.ball.y + 12);
       monitors(ctx, [["score", s.score]]);
     },
@@ -229,6 +231,7 @@ const demos = {
                    repeat until x < -230: change x by -4; change score by 1, delete clone */
   "Flappy Flyer": {
     help: "Tap, click or press Space to flap. Fly through the gaps!",
+    preview() { return { bird: { x: -100, y: 15 }, speed: 0, pipes: [{ x: -20, y: -10 }, { x: 220, y: 60 }], score: 3 }; },
     start() { return { bird: { x: -100, y: 0 }, speed: 0, pipes: [], wait: 0, score: 0, held: false }; },
     pipeHit(bird, p) {
       const b = box(bird, 20, 16);
@@ -272,6 +275,7 @@ const demos = {
               else say "You need 10 donuts!" for 1 second */
   "Donut Clicker": {
     help: "Tap the donut! Tap UPGRADE when you have 10 donuts. Get 100 to win.",
+    preview() { return { ...this.start(), donuts: 42, perClick: 3 }; },
     start() { return { donuts: 0, perClick: 1, size: 100, shrink: 0, won: false, donut: { x: 0, y: 0 }, upgrade: { x: 0, y: -140 } }; },
     update(s) {
       tickBubbles(s);
@@ -306,6 +310,7 @@ const demos = {
        if touching Goal: say (join "Your time: " (round timer)) for 3 seconds, stop all */
   "Maze": {
     help: "Use the arrow keys, or hold your finger where you want to go. Walls stop you!",
+    preview() { return { ...this.start(), p: { x: -90, y: -60, dir: 90 } }; },
     walls: [[0, 0, 480, 10], [0, 350, 480, 10], [0, 0, 10, 360], [470, 0, 10, 360],
       [95, 0, 10, 270], [195, 90, 10, 270], [295, 0, 10, 270], [395, 90, 10, 270],
       [105, 175, 50, 10], [345, 175, 50, 10], [10, 175, 40, 10], [245, 175, 50, 10]],
@@ -344,13 +349,14 @@ const demos = {
        change y speed by -1, change y by y speed
        if touching green: change y by (0 - y speed), set y speed to 0,
          if key up or jump = 1: set y speed to 12
-       if key right or right = 1: point in direction 90, change x by 5
-       if key left or left = 1: point in direction -90, change x by -5
+       if key right or right = 1: point in direction 90, change x by 5, if touching green: change x by -5
+       if key left or left = 1: point in direction -90, change x by -5, if touching green: change x by 5
        if y position < -170: go to x:-180 y:0, set y speed to 0
      Coin: show, wait until touching Player, change coins by 1, start sound, hide
      Flag: wait until touching Player, say (join "You win with " coins " coins!") for 2 seconds, stop all */
   "Platformer": {
     help: "← → to run and ↑ to jump, or use the round buttons. Grab the coin and reach the flag!",
+    preview() { return { ...this.start(), p: { x: -60, y: -40, dir: 90 } }; },
     // Only the green parts of the backdrop (the brown dirt isn't green).
     green: [[0, 300, 200, 18], [260, 300, 220, 18], [110, 240, 80, 14], [280, 236, 90, 14], [390, 180, 90, 14]],
     buttons: { left: { x: -200, y: -150 }, right: { x: -130, y: -150 }, jump: { x: 200, y: -150 } },
@@ -373,8 +379,8 @@ const demos = {
         s.ys = 0;
         if (key("ArrowUp") || jumpVar === 1) s.ys = 12;
       }
-      if (key("ArrowRight") || rightVar === 1) { p.dir = 90; p.x += 5; }
-      if (key("ArrowLeft") || leftVar === 1) { p.dir = -90; p.x -= 5; }
+      if (key("ArrowRight") || rightVar === 1) { p.dir = 90; p.x += 5; if (this.touchingGreen(p)) p.x -= 5; }
+      if (key("ArrowLeft") || leftVar === 1) { p.dir = -90; p.x -= 5; if (this.touchingGreen(p)) p.x += 5; }
       fence(p, 18, 24);
       if (p.y < -170) { p.x = -180; p.y = 0; s.ys = 0; }
       const me = box(p, 12, 23);
@@ -405,6 +411,7 @@ const demos = {
                if touching Basket: change score by 1, start sound, else change lives by -1 */
   "Catch the Fruit": {
     help: "Use ← → or slide your finger to move the basket. Don't miss 3 apples!",
+    preview() { return { basket: { x: 40, y: -140 }, apple: { x: 55, y: 10 }, score: 5, lives: 2 }; },
     start() { return { basket: { x: 0, y: -140 }, apple: { x: pickRandom(-220, 220), y: 180 }, score: 0, lives: 3 }; },
     update(s) {
       const b = s.basket, a = s.apple;
@@ -440,6 +447,9 @@ const demos = {
             switch backdrop to Game Over, stop all */
   "Whack-a-Mole": {
     help: "Tap or click the moles before they hide! You have 30 seconds.",
+    preview() {
+      return { score: 9, frames: 0, moles: [{ x: -100, y: 40, shown: true }, { x: 110, y: -50, shown: true }, { shown: false }] };
+    },
     start() {
       const moles = [0, 1, 2].map(() => ({ x: 0, y: 0, shown: false, phase: "next", t: 0 }));
       return { moles, score: 0, frames: 0 };
@@ -481,6 +491,7 @@ const demos = {
            say (join "You got " score " out of 3!") for 3 seconds */
   "Quiz Game": {
     help: "Type your answer in the box under the game and press Enter or ✓.",
+    preview() { return { ...this.start(), score: 1, bubbles: { host: { text: "What is 5 + 3?", t: Infinity } } }; },
     script: [
       { say: "Welcome to my quiz!", secs: 2 },
       { ask: "What is 5 + 3?", answer: "8", wrong: "Oops! It was 8." },
@@ -533,6 +544,10 @@ const demos = {
                  repeat until y < -170: change y by -3, if touching Laser: change score by 1, delete clone */
   "Space Shooter": {
     help: "Use ← → or slide your finger to fly. Press Space or hold your finger down to fire!",
+    preview() {
+      return { ship: { x: -20, y: -150 }, lasers: [{ x: -20, y: -60 }, { x: -20, y: 20 }],
+        rocks: [{ x: -20, y: 110 }, { x: 130, y: 40 }, { x: -160, y: -10 }], score: 4 };
+    },
     start() { return { ship: { x: 0, y: -150 }, lasers: [], rocks: [], fireWait: 0, rockWait: 0, score: 0 }; },
     update(s) {
       tickBubbles(s);
@@ -576,6 +591,7 @@ const demos = {
              say (join "3 laps in " (round timer) " seconds!") for 3 seconds, stop all */
   "Car Racer": {
     help: "↑ for gas, ← → to steer. On a phone, hold your finger where you want to drive. Cross the line 3 times!",
+    preview() { return { ...this.start(), car: { x: -60, y: -130, dir: 90 }, laps: 1 }; },
     // The road is the band around this rounded rectangle (see the Race Track backdrop).
     onRoad(sx, sy) {
       const qx = Math.abs(sx - 240) - (175 - 115), qy = Math.abs(sy - 180) - (125 - 115);
@@ -638,7 +654,7 @@ function openDemo(game) {
   demoLast = performance.now();
   cancelAnimationFrame(demoFrame);
   demoFrame = requestAnimationFrame(tick);
-  $("demo-close").focus();
+  canvas.focus();          // so Space and arrows go to the game, not a button
 }
 
 function closeDemo() {
@@ -652,6 +668,7 @@ function closeDemo() {
 
 // The green flag.
 function restartDemo() {
+  if (document.activeElement && document.activeElement.id === "demo-restart") canvas.focus();
   showAsk(false);
   input.x = W / 2; input.y = H / 2;          // the mouse starts in the middle (0, 0)
   demoState = demos[demoGame].start();
@@ -729,3 +746,19 @@ $("demo-ask").addEventListener("submit", (e) => {
 $("demo-close").addEventListener("click", closeDemo);
 $("demo-restart").addEventListener("click", restartDemo);
 $("demo").addEventListener("click", (e) => { if (e.target === $("demo")) closeDemo(); });
+
+// ---------- Pictures on the game cards ----------
+// Each card shows a scene from its game, drawn with the same code as the game.
+function drawThumbnails(tries = 0) {
+  missingPicture = false;
+  for (const c of document.querySelectorAll(".card-thumb")) {
+    const demo = demos[c.dataset.game];
+    if (!demo) continue;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, W, H);
+    demo.draw(ctx, demo.preview());
+  }
+  // Pictures load a moment later; draw again until they're all there.
+  if (missingPicture && tries < 40) setTimeout(() => drawThumbnails(tries + 1), 100);
+}
+drawThumbnails();

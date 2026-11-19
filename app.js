@@ -28,7 +28,9 @@ function showGameCards() {
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = `
-      <div class="card-top" style="background:${game.color}">${game.emoji}</div>
+      <div class="card-top" style="border-color:${game.color}">
+        <canvas class="card-thumb" width="480" height="360" data-game="${game.name}" aria-label="Picture of ${game.name}"></canvas>
+      </div>
       <div class="card-body">
         <h2>${game.name}</h2>
         <div class="meta"><span class="level ${game.level}">${game.level}</span></div>
