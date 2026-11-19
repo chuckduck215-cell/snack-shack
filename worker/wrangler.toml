@@ -1,0 +1,15 @@
+# Settings for Blip's server (a Cloudflare Worker). See worker/README.md.
+name = "blip-server"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# The websites allowed to use Blip, separated by commas.
+# Change this to your website's address, like "https://YOUR-NAME.github.io".
+ALLOWED_ORIGINS = "https://YOUR-NAME.github.io"
+# The Groq model Blip uses. To see which models are live, open
+# https://console.groq.com/docs/models
+GROQ_MODEL = "openai/gpt-oss-20b"
+
+# The Groq key is NOT in this file. Add it as a secret:
+#   npx wrangler secret put GROQ_API_KEY

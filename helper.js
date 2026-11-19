@@ -1,10 +1,13 @@
 // helper.js — Blip, the AI buddy. Ask Blip about the tutorial you're on,
 // or add your own Scratch project so Blip can look at your code.
 //
-// Blip uses Claude through the artifact's "sample" ability, on the viewer's
-// own Claude account (the first question asks for permission). Each question
-// sends Claude Blip's rules, the tutorial you're on, your project (if you
-// added one) and the chat so far. Nothing is saved anywhere else.
+// Where Blip's answers come from:
+//   - In the Claude artifact: Claude, through the artifact's "sample" ability,
+//     on the viewer's own Claude account (the first question asks permission).
+//   - On the website: your own Blip server (worker/ folder), which asks Groq.
+//     Set its address in helper-config.js.
+// Each question sends Blip's rules, the tutorial you're on, your project (if
+// you added one) and the chat so far.
 
 let helperSample = null;     // the function that asks Claude, or null
 let helperTurns = [];        // the chat so far: [{role, content}]
@@ -306,12 +309,34 @@ for (const chip of document.querySelectorAll("[data-ask]")) {
 }
 showProject();
 
-// Connect to Claude. The buttons always show; if Claude can't be reached
-// here, Blip says so instead of answering.
+// Ask your own Blip server (it asks Groq). Works like Claude's "sample":
+// takes the chat, returns { text }, and fails with { code }.
+function serverSample(input, { signal, onText } = {}) {
+  return fetch(BLIP_SERVER_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: input }),
+    signal,
+  }).then(async (res) => {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.text) throw { code: data.error || "upstream_error" };
+    if (onText) onText({ text: data.text });
+    return { text: data.text };
+  }, (e) => {
+    throw { code: e && e.name === "AbortError" ? "cancelled" : "offline" };
+  });
+}
+helperErrors.offline = "Blip's server didn't answer. Check your internet, or the server address in helper-config.js.";
+helperErrors.not_allowed = "Blip's server doesn't allow this website yet. Add its address to ALLOWED_ORIGINS in worker/wrangler.toml.";
+
+// Connect: Claude inside the artifact, otherwise your Blip server.
+// The buttons always show; if neither is there, Blip says so.
 (async () => {
   helperSample = null;
   setHelperStatus("Connecting to Blip…");
   helperSample = window.claude ? await window.claude.use("sample") : null;
+  const serverUrl = typeof BLIP_SERVER_URL === "string" ? BLIP_SERVER_URL.trim() : "";
+  if (!helperSample && serverUrl) helperSample = serverSample;
   setHelperStatus(helperSample ? "" :
-    "Blip only works when this page is opened on claude.ai or in the Claude app, and you're signed in. It can't answer here.");
+    "Blip isn't connected here yet. On claude.ai or in the Claude app it uses Claude. On your own website, set up Blip's server (see worker/README.md).");
 })();
