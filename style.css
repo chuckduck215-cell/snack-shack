@@ -183,11 +183,25 @@ button:disabled { background: var(--soft); color: var(--muted); box-shadow: none
 
 /* AI Helper */
 .helper-button { background: var(--purple); }
-.helper-panel { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.helper-panel {
+  position: fixed; z-index: 25; display: flex; flex-direction: column; gap: 10px;
+  right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(440px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 32px)); overflow-y: auto;
+  background: var(--card); border: 2.5px solid var(--line); border-radius: 10px; box-shadow: 6px 6px 0 var(--shade); padding: 16px;
+}
+.helper-fab {
+  position: fixed; z-index: 24; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 74px; height: 74px; border-radius: 50%; padding: 0; background: var(--purple); font-size: 0.95rem;
+}
+.helper-status { margin: 0; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--yellow); color: #1d1b26; font-weight: 700; line-height: 1.4; }
+.helper-top button { margin-left: 6px; }
+.helper-top h3 { flex: 1; }
+body.demo-open .helper-fab { display: none; }
+#game-list, #tutorial, #mode-picker { padding-bottom: 110px; }
 .helper-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .helper-top h3 { margin: 0; font-size: 1.6rem; }
 .helper-note { margin: 0; font-size: 0.92rem; color: var(--muted); line-height: 1.45; }
-.helper-log { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+.helper-log { display: flex; flex-direction: column; gap: 10px; }
 .helper-log:empty { display: none; }
 .helper-msg { border: 2px solid var(--line); border-radius: 8px; padding: 8px 12px; max-width: 92%; line-height: 1.5; min-width: 0; overflow-x: auto; }
 .helper-msg p { margin: 0 0 6px; }

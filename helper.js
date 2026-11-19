@@ -109,7 +109,10 @@ async function askHelper(question) {
     const code = e && e.code;
     if (code === "cancelled") answer.insertAdjacentHTML("beforeend", "<p class=\"note\">(Stopped)</p>");
     else answer.insertAdjacentHTML("beforeend", `<p class="note">${helperEscape(helperErrors[code] || "Something went wrong. Try asking again in a moment.")}</p>`);
-    if (["sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(code)) $("helper-button").hidden = true;
+    if (["sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(code)) {
+      helperSample = null;
+      setHelperStatus("The AI Helper isn't turned on for this page right now.");
+    }
   } finally {
     helperBusy = false;
     $("helper-send").disabled = false;
@@ -122,15 +125,35 @@ function helperReset() {
   helperTurns = [];
   if (helperCtl) helperCtl.abort();
   $("helper-log").innerHTML = "";
+}
+
+// ---------- Opening and closing ----------
+
+function openHelper() {
+  $("helper-panel").hidden = false;
+  $("helper-fab").hidden = true;
+  if (helperSample) $("helper-input").focus();
+}
+function closeHelper() {
   $("helper-panel").hidden = true;
+  $("helper-fab").hidden = false;
+}
+
+// Say what's going on when the helper can't answer here.
+function setHelperStatus(text) {
+  $("helper-status").hidden = !text;
+  $("helper-status").textContent = text || "";
+  const off = !helperSample;
+  $("helper-input").disabled = off;
+  $("helper-send").disabled = off;
+  for (const chip of document.querySelectorAll("[data-ask]")) chip.disabled = off;
 }
 
 // ---------- Buttons ----------
 
-$("helper-button").addEventListener("click", () => {
-  $("helper-panel").hidden = !$("helper-panel").hidden;
-  if (!$("helper-panel").hidden) $("helper-input").focus();
-});
+$("helper-button").addEventListener("click", openHelper);
+$("helper-fab").addEventListener("click", openHelper);
+$("helper-close").addEventListener("click", closeHelper);
 $("helper-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("helper-input").value;
@@ -145,15 +168,19 @@ for (const chip of document.querySelectorAll("[data-ask]")) {
       $("helper-input").value = "My code isn't working. Here's what happens: ";
       $("helper-input").focus();
     } else if (chip.dataset.ask === "explain") {
-      askHelper(`Can you explain step ${currentStep + 1} in simple words?`);
+      askHelper(currentGame ? `Can you explain step ${currentStep + 1} in simple words?` : "Which game should I make first?");
     } else {
       askHelper("Give me one fun idea to make this game cooler, and the blocks to do it.");
     }
   });
 }
 
-// Show the button only where Claude is available (inside the artifact).
+// Connect to Claude. The buttons always show; if Claude can't be reached
+// here, the helper says so instead of answering.
 (async () => {
+  helperSample = null;
+  setHelperStatus("Connecting to the AI…");
   helperSample = window.claude ? await window.claude.use("sample") : null;
-  $("helper-button").hidden = !helperSample;
+  setHelperStatus(helperSample ? "" :
+    "The AI Helper only works when this page is opened on claude.ai or in the Claude app, and you're signed in. It can't answer here.");
 })();

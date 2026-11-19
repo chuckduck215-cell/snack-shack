@@ -53,25 +53,7 @@
     <div class="tutorial-actions">
       <button id="try-button" class="try-button">Play the finished game</button>
       <button id="assets-button" class="assets-button">Download sprites &amp; backdrops</button>
-      <button id="helper-button" class="helper-button" hidden>Ask the AI Helper</button>
-    </div>
-    <div id="helper-panel" class="step-box helper-panel" hidden>
-      <div class="helper-top">
-        <h3>AI Helper</h3>
-        <button id="helper-new" class="small-button" type="button">New chat</button>
-      </div>
-      <p class="helper-note">The helper is an AI (Claude). It knows this tutorial, but it can make mistakes, so check its ideas in Scratch. Never share your name, password or other personal info.</p>
-      <div id="helper-log" class="helper-log" aria-live="polite"></div>
-      <div class="helper-chips">
-        <button type="button" class="chip" data-ask="explain">Explain this step</button>
-        <button type="button" class="chip" data-ask="broken">My code isn't working</button>
-        <button type="button" class="chip" data-ask="idea">Make it cooler</button>
-      </div>
-      <form id="helper-form" class="helper-form">
-        <input id="helper-input" type="text" autocomplete="off" maxlength="500" aria-label="Your question" placeholder="Ask a question about this game">
-        <button id="helper-send" type="submit">Ask</button>
-        <button id="helper-stop" type="button" class="small-button" hidden>Stop</button>
-      </form>
+      <button id="helper-button" class="helper-button">Ask the AI Helper</button>
     </div>
     <div id="assets-panel" class="step-box" hidden></div>
     <h2 id="tutorial-title"></h2>
@@ -117,6 +99,28 @@
     <p id="demo-help" class="demo-help"></p>
     <button id="demo-restart" class="small-button">Start over</button>
   </div>
+</div>
+<!-- The AI Helper: a round button in the corner and a chat window (run by helper.js) -->
+<button id="helper-fab" class="helper-fab" aria-label="Open the AI Helper">Helper</button>
+<div id="helper-panel" class="helper-panel" role="dialog" aria-labelledby="helper-title" hidden>
+  <div class="helper-top">
+    <h3 id="helper-title">AI Helper</h3>
+    <button id="helper-new" class="small-button" type="button">New chat</button>
+    <button id="helper-close" class="small-button" type="button" aria-label="Close helper">Close</button>
+  </div>
+  <p id="helper-status" class="helper-status" hidden></p>
+  <p class="helper-note">The helper is an AI (Claude). It knows this tutorial, but it can make mistakes, so check its ideas in Scratch. Never share your name, password or other personal info.</p>
+  <div id="helper-log" class="helper-log" aria-live="polite"></div>
+  <div class="helper-chips">
+    <button type="button" class="chip" data-ask="explain">Explain this step</button>
+    <button type="button" class="chip" data-ask="broken">My code isn't working</button>
+    <button type="button" class="chip" data-ask="idea">Make it cooler</button>
+  </div>
+  <form id="helper-form" class="helper-form">
+    <input id="helper-input" type="text" autocomplete="off" maxlength="500" aria-label="Your question" placeholder="Ask a question about this game">
+    <button id="helper-send" type="submit">Ask</button>
+    <button id="helper-stop" type="button" class="small-button" hidden>Stop</button>
+  </form>
 </div>
 <!-- PAGE END -->
 
