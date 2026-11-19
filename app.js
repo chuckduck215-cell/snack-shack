@@ -33,9 +33,13 @@ function showGameCards() {
         <h2>${game.name}</h2>
         <div class="meta"><span class="level ${game.level}">${game.level}</span></div>
         <p>${game.description}</p>
-        <button>Start Tutorial</button>
+        <div class="card-buttons">
+          <button class="try-small">🎮 Try it</button>
+          <button class="start-tutorial">Start Tutorial</button>
+        </div>
       </div>`;
-    card.querySelector("button").addEventListener("click", () => askMode(game));
+    card.querySelector(".try-small").addEventListener("click", () => openDemo(game));
+    card.querySelector(".start-tutorial").addEventListener("click", () => askMode(game));
     $("game-list").appendChild(card);
   }
 }
@@ -134,6 +138,7 @@ for (const button of document.querySelectorAll(".mode-options button")) {
   button.addEventListener("click", () => startTutorial(button.dataset.mode));
 }
 $("mode-chip").addEventListener("click", () => askMode(currentGame));
+$("try-button").addEventListener("click", () => openDemo(currentGame));
 $("assets-button").addEventListener("click", () => { $("assets-panel").hidden = !$("assets-panel").hidden; });
 $("home-button").addEventListener("click", () => showPage("game-list"));
 $("picker-home-button").addEventListener("click", () => showPage("game-list"));

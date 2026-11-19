@@ -173,6 +173,35 @@ button:disabled { background: var(--disabled); box-shadow: 0 4px 0 var(--disable
 .mini-asset img { height: 32px; width: auto; max-width: 56px; }
 .mini-asset .plain-button { padding: 4px 8px; color: var(--blue); }
 
+/* "Try it" buttons and game window */
+.card-buttons { display: flex; gap: 10px; }
+.card-buttons button { flex: 1; padding: 14px 10px; }
+.try-small { background: var(--pink); box-shadow: 0 4px 0 #c94580; }
+.try-small:active { box-shadow: 0 1px 0 #c94580; }
+.try-button { width: 100%; margin-top: 14px; background: var(--pink); box-shadow: 0 4px 0 #c94580; }
+.try-button:active { box-shadow: 0 1px 0 #c94580; }
+body.demo-open { overflow: hidden; }
+.demo-overlay {
+  position: fixed; inset: 0; z-index: 30; background: rgba(20, 16, 40, 0.75);
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
+.demo-box {
+  width: 100%; max-width: 760px; max-height: 100%; overflow: auto; background: var(--surface);
+  border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+}
+.demo-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.demo-top h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.5rem; }
+.demo-close { padding: 8px 14px; background: var(--disabled-dark); box-shadow: none; }
+#demo-canvas {
+  width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; background: #000;
+  touch-action: none; user-select: none; -webkit-user-select: none; display: block;
+  max-height: calc(100vh - 210px); object-fit: contain;
+}
+.demo-help { margin: 0; font-weight: 700; line-height: 1.4; }
+#demo-restart { align-self: flex-start; }
+
 @media (max-width: 500px) {
   #step-text { font-size: 1.1rem; }
   .step-box { padding: 16px; }

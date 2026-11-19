@@ -50,6 +50,7 @@
       <button id="home-button" class="small-button">← All games</button>
       <button id="mode-chip" class="mode-chip"></button>
     </div>
+    <button id="try-button" class="try-button">🎮 Try the finished game</button>
     <button id="assets-button" class="assets-button">🎨 Sprites &amp; backdrops for this game</button>
     <div id="assets-panel" class="step-box" hidden></div>
     <h2 id="tutorial-title"></h2>
@@ -76,6 +77,18 @@
     </div>
   </section>
 </div>
+<!-- The "Try it" game window (run by demos.js) -->
+<div id="demo" class="demo-overlay" hidden>
+  <div class="demo-box" role="dialog" aria-modal="true" aria-labelledby="demo-title">
+    <div class="demo-top">
+      <h2 id="demo-title"></h2>
+      <button id="demo-close" class="demo-close" aria-label="Close">✕</button>
+    </div>
+    <canvas id="demo-canvas" width="480" height="360"></canvas>
+    <p id="demo-help" class="demo-help"></p>
+    <button id="demo-restart" class="small-button">↻ Start over</button>
+  </div>
+</div>
 <!-- PAGE END -->
 
 <!-- scratchblocks turns text like "when green flag clicked" into real-looking blocks -->
@@ -84,5 +97,6 @@
 <script src="games.js"></script>
 <script src="app.js"></script>
 <script src="assets.js"></script>
+<script src="demos.js"></script>
 </body>
 </html>
