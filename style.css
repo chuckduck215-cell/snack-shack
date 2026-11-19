@@ -299,6 +299,13 @@ img.avatar { object-fit: cover; background: #fff; }
 .mini-asset img { height: 32px; width: auto; max-width: 56px; }
 .mini-asset .plain-button { padding: 4px 8px; color: var(--blue); }
 
+/* Refresh button */
+.refresh-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.refresh-row .updated { flex: 1 1 180px; }
+.refresh-button { background: var(--green); box-shadow: 0 4px 0 var(--green-dark); }
+.refresh-button:active { box-shadow: 0 1px 0 var(--green-dark); }
+.refresh-note { flex-basis: 100%; margin: 0; color: var(--muted); font-weight: 700; }
+
 @media (max-width: 500px) {
   #step-text { font-size: 1.1rem; }
   .step-box { padding: 16px; }

@@ -36,6 +36,11 @@ let showAllFollowers = false;
 let showAllNotes = false;
 let projectSort = "newest";
 let scratchError = "";
+let scratchComments = null;      // lets the Refresh button send a message to Claude
+let refreshing = false;          // waiting for Claude to finish a refresh?
+let refreshAskedAt = null;       // the "last checked" time when the button was pressed
+let refreshNote = "";            // a short message under the Refresh button
+let refreshTimer = null;
 
 // ---------- Small helpers ----------
 
@@ -270,6 +275,7 @@ function renderScratch() {
   const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
   on("unlink-button", () => removeAccount(active));
   on("copy-ask", copyAsk);
+  on("refresh-now", refreshNow);
   on("mark-read", markAllRead);
   on("more-notes", () => { showAllNotes = !showAllNotes; renderScratch(); });
   on("more-followers", () => { showAllFollowers = !showAllFollowers; renderScratch(); });
@@ -371,12 +377,73 @@ function isLive() {
 
 // "Checked 1 min ago". If Claude hasn't checked in 5 minutes, auto-refresh is off.
 function statusLine() {
-  if (isLive()) {
-    return `<p class="updated"><span class="live-dot"></span>Auto-refresh is on. Checked <span data-ago="${esc(checkedAt)}">${esc(timeAgo(checkedAt))}</span>.</p>`;
-  }
+  const when = checkedAt
+    ? `Last checked <span data-ago="${esc(checkedAt)}">${esc(timeAgo(checkedAt))}</span>.`
+    : "Not checked yet.";
+  return `<div class="refresh-row"><p class="updated">${when}</p>${refreshButton()}</div>`;
+}
+
+// ---------- The Refresh button ----------
+// Pressing it sends Claude a short message (through the page's comments).
+// Claude then checks Scratch and saves what it finds, and the page updates.
+
+function refreshButton() {
+  if (!scratchDb) return "";
   return `
-    <p class="updated">Last checked <span data-ago="${esc(checkedAt || "")}">${esc(timeAgo(checkedAt))}</span>. Auto-refresh is off right now.</p>
-    ${askClaudeBox("To turn it back on, send this to Claude:")}`;
+    <button id="refresh-now" class="refresh-button" ${refreshing ? "disabled" : ""}>${refreshing ? "⏳ Refreshing…" : "🔄 Refresh now"}</button>
+    ${refreshNote ? `<p class="refresh-note">${esc(refreshNote)}</p>` : ""}`;
+}
+
+async function refreshNow() {
+  if (refreshing) return;
+  const button = $("refresh-now");
+  if (!scratchComments) {
+    refreshNote = "This view can't reach Claude. Ask in your chat: \"" + REFRESH_ASK + "\"";
+    renderScratch();
+    return;
+  }
+  let can = "off";
+  try { can = await scratchComments.canSendToClaude(); } catch (e) {}
+  if (can !== "available") {
+    refreshNote = can === "no_session"
+      ? "Claude isn't listening right now. Ask in your chat: \"" + REFRESH_ASK + "\""
+      : "Refreshing from here isn't available in this view.";
+    renderScratch();
+    return;
+  }
+  refreshing = true;
+  refreshAskedAt = checkedAt;
+  refreshNote = "Claude is checking Scratch. This usually takes under a minute.";
+  try {
+    const anchor = await scratchComments.anchorFor(button);
+    renderScratch();
+    await scratchComments.sendToClaude({ anchor, text: "🔄 Refresh my Scratch accounts now" });
+    // Give up waiting after 3 minutes.
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      if (!refreshing) return;
+      refreshing = false;
+      refreshNote = "Claude hasn't answered yet. Try again in a bit.";
+      renderScratch();
+    }, 3 * 60000);
+  } catch (e) {
+    refreshing = false;
+    refreshNote = e && e.code === "consent_required"
+      ? "Allow the page to send messages to Claude, then press Refresh again."
+      : e && e.code === "rate_limited"
+        ? "That was a lot of refreshes! Wait a minute and try again."
+        : "Couldn't reach Claude. Try again in a moment.";
+  }
+  renderScratch();
+}
+
+// Called when Claude saves a new "last checked" time.
+function refreshFinished() {
+  if (!refreshing || checkedAt === refreshAskedAt) return;
+  refreshing = false;
+  clearTimeout(refreshTimer);
+  refreshNote = "Updated ✔";
+  setTimeout(() => { if (refreshNote === "Updated ✔") { refreshNote = ""; renderScratch(); } }, 5000);
 }
 
 function profileHeader(name, p, extra) {
@@ -397,13 +464,12 @@ function profileHeader(name, p, extra) {
 function waitingForData(name) {
   const text = !scratchDb
     ? "This version of the page can't load Scratch data by itself, but you can open the profile on Scratch any time."
-    : isLive()
-      ? `Loading <strong>${esc(name)}</strong>… it will show up at Claude's next check, <span data-countdown>${esc(nextCheckText())}</span>. Pictures arrive one check later.`
-      : "Linked! Claude loads followers and projects, but auto-refresh is off right now.";
+    : refreshing
+      ? `Loading <strong>${esc(name)}</strong>… Claude is checking Scratch now. Pictures arrive at the next refresh.`
+      : `Linked! Press <strong>🔄 Refresh now</strong> to load ${esc(name)}'s followers and projects.`;
   return `
     ${profileHeader(name, null, `<p class="muted">Linked ✔</p>`)}
-    <div class="ask-box"><p>${text}</p></div>
-    ${scratchDb && !isLive() ? askClaudeBox("To turn it on, send this to Claude:") : ""}
+    <div class="ask-box"><p>${text}</p>${scratchDb ? `<div class="refresh-row">${refreshButton()}</div>` : ""}</div>
     ${scratchError ? `<p class="error">${esc(scratchError)}</p>` : ""}
     ${safetyNote()}`;
 }
@@ -507,8 +573,6 @@ setInterval(() => {
   for (const el of document.querySelectorAll("[data-ago]")) {
     if (el.dataset.ago) el.textContent = timeAgo(el.dataset.ago);
   }
-  const shownLive = !!document.querySelector(".live-dot");
-  if (!$("scratch-page").hidden && document.querySelector(".updated") && isLive() !== shownLive) renderScratch();
 }, 20000);
 
 // ---------- Listening to the database ----------
@@ -571,6 +635,7 @@ async function startScratch() {
     return;
   }
 
+  scratchComments = await window.claude.use("comments");
   const user = await window.claude.use("user");
   if (user && (await user.can("data.write")) === false) scratchCanWrite = false;
 
@@ -592,15 +657,9 @@ async function startScratch() {
     const data = snap.exists ? snap.data() : null;
     const next = data && data.checkedAt ? data.checkedAt : null;
     if (next === checkedAt) return;
-    const wasLive = isLive();
     checkedAt = next;
-    const label = document.querySelector(".updated [data-ago]");
-    if (label && wasLive && isLive()) {
-      label.dataset.ago = next;            // only the time changed
-      label.textContent = timeAgo(next);
-    } else {
-      renderScratch();
-    }
+    refreshFinished();
+    renderScratch();
   }, () => {});
 
   scratchDb.doc("scratch/notifications").onSnapshot((snap) => {
