@@ -282,7 +282,7 @@ const demos = {
       if (s.shrink > 0 && --s.shrink === 0) s.size = 100;
       if (input.tapped) {
         const m = { x: mouseX(), y: mouseY(), hw: 0, hh: 0 };
-        if (boxesTouch(m, box(s.upgrade, 73, 26))) {           // Upgrade is in front
+        if (boxesTouch(m, box(s.upgrade, 73, 23))) {           // Upgrade is in front
           if (s.donuts > 9) { s.donuts -= 10; s.perClick += 1; }
           else say(s, "upgrade", "You need 10 donuts!", 1);
         } else if (Math.hypot(m.x, m.y) < 74 * s.size / 100) {
@@ -296,7 +296,7 @@ const demos = {
       backdrop(ctx, "Donut Clicker", "Bakery");
       const d = 160 * s.size / 100;
       sprite(ctx, "Donut Clicker", "Donut", 0, 0, d, d);
-      sprite(ctx, "Donut Clicker", "Upgrade", s.upgrade.x, s.upgrade.y, 150, 56);
+      sprite(ctx, "Donut Clicker", "Upgrade", s.upgrade.x, s.upgrade.y, 150, 50);
       drawBubble(ctx, s, "donut", 30, 75);
       drawBubble(ctx, s, "upgrade", 40, -112);
       monitors(ctx, [["donuts", s.donuts], ["per click", s.perClick]]);
@@ -355,13 +355,14 @@ const demos = {
      Coin: show, wait until touching Player, change coins by 1, start sound, hide
      Flag: wait until touching Player, say (join "You win with " coins " coins!") for 2 seconds, stop all */
   "Platformer": {
-    help: "← → to run and ↑ to jump, or use the round buttons. Grab the coin and reach the flag!",
+    help: "← → to run and ↑ to jump, or use the round buttons. Grab the coin and reach the flag! Pick a cosmetic below.",
+    options: { label: "Cosmetic", values: ["None", "Cap", "Crown", "Party Hat", "Sunglasses", "Bow"], preview: "Cap" },
     preview() { return { ...this.start(), p: { x: -60, y: -40, dir: 90 } }; },
     // Only the green parts of the backdrop (the brown dirt isn't green).
     green: [[0, 300, 200, 18], [260, 300, 220, 18], [110, 240, 80, 14], [280, 236, 90, 14], [390, 180, 90, 14]],
-    buttons: { left: { x: -200, y: -150 }, right: { x: -130, y: -150 }, jump: { x: 200, y: -150 } },
+    buttons: { left: { x: -205, y: -150 }, right: { x: -135, y: -150 }, jump: { x: 205, y: -150 } },
     touchingGreen(p) {
-      const l = toScreenX(p.x) - 12, r = toScreenX(p.x) + 12, t = toScreenY(p.y) - 22, b = toScreenY(p.y) + 24;
+      const l = toScreenX(p.x) - 17, r = toScreenX(p.x) + 17, t = toScreenY(p.y) - 26, b = toScreenY(p.y) + 24;
       return this.green.some(([x, y, w, h]) => l < x + w && r > x && t < y + h && b > y);
     },
     start() {
@@ -369,11 +370,11 @@ const demos = {
     },
     update(s) {
       tickBubbles(s);
-      const on = (b) => mouseDown() && Math.hypot(mouseX() - b.x, mouseY() - b.y) < 32 ? 1 : 0;
+      const on = (b) => mouseDown() && Math.hypot(mouseX() - b.x, mouseY() - b.y) < 28 ? 1 : 0;
       const leftVar = on(this.buttons.left), rightVar = on(this.buttons.right), jumpVar = on(this.buttons.jump);
       const p = s.p;
       s.ys -= 1;
-      p.y += s.ys; fence(p, 18, 24);
+      p.y += s.ys; fence(p, 20, 26);
       if (this.touchingGreen(p)) {
         p.y -= s.ys;
         s.ys = 0;
@@ -381,9 +382,9 @@ const demos = {
       }
       if (key("ArrowRight") || rightVar === 1) { p.dir = 90; p.x += 5; if (this.touchingGreen(p)) p.x -= 5; }
       if (key("ArrowLeft") || leftVar === 1) { p.dir = -90; p.x -= 5; if (this.touchingGreen(p)) p.x += 5; }
-      fence(p, 18, 24);
+      fence(p, 20, 26);
       if (p.y < -170) { p.x = -180; p.y = 0; s.ys = 0; }
-      const me = box(p, 12, 23);
+      const me = box(p, 17, 25);
       if (s.coin.shown && boxesTouch(me, box(s.coin, 13, 13))) { s.coins += 1; s.coin.shown = false; }
       if (boxesTouch(me, box(s.flag, 18, 24))) {
         sayThenStop(s, "flag", "You win with " + s.coins + " coins!", 2);
@@ -393,10 +394,11 @@ const demos = {
       backdrop(ctx, "Platformer", "Level 1");
       if (s.coin.shown) sprite(ctx, "Platformer", "Coin", s.coin.x, s.coin.y, 30, 30);
       sprite(ctx, "Platformer", "Flag", s.flag.x, s.flag.y, 50, 50);
-      sprite(ctx, "Platformer", "Player", s.p.x, s.p.y, 35, 48, 90, s.p.dir < 0);
-      sprite(ctx, "Platformer", "Left button", this.buttons.left.x, this.buttons.left.y, 70, 70);
-      sprite(ctx, "Platformer", "Right button", this.buttons.right.x, this.buttons.right.y, 70, 70);
-      sprite(ctx, "Platformer", "Jump button", this.buttons.jump.x, this.buttons.jump.y, 70, 70);
+      const look = demoChoice("Platformer");
+      sprite(ctx, "Platformer", look === "None" ? "Player" : "Player (" + look + ")", s.p.x, s.p.y, 40, 52, 90, s.p.dir < 0);
+      sprite(ctx, "Platformer", "Left button", this.buttons.left.x, this.buttons.left.y, 56, 56);
+      sprite(ctx, "Platformer", "Right button", this.buttons.right.x, this.buttons.right.y, 56, 56);
+      sprite(ctx, "Platformer", "Jump button", this.buttons.jump.x, this.buttons.jump.y, 56, 56);
       drawBubble(ctx, s, "flag", s.flag.x, s.flag.y + 25);
       monitors(ctx, [["coins", s.coins]]);
     },
@@ -431,7 +433,7 @@ const demos = {
     },
     draw(ctx, s) {
       backdrop(ctx, "Catch the Fruit", "Orchard");
-      sprite(ctx, "Catch the Fruit", "Apple", s.apple.x, s.apple.y, 40, 44);
+      sprite(ctx, "Catch the Fruit", "Apple", s.apple.x, s.apple.y, 43, 44);
       sprite(ctx, "Catch the Fruit", "Basket", s.basket.x, s.basket.y, 110, 60);
       drawBubble(ctx, s, "basket", s.basket.x, s.basket.y + 30);
       monitors(ctx, [["score", s.score], ["lives", s.lives]]);
@@ -634,6 +636,38 @@ const demos = {
   },
 };
 
+// ---------- Choices (like the platformer's cosmetics) ----------
+
+const demoChoices = {};
+function demoChoice(gameName) {
+  const opt = demos[gameName].options;
+  if (!opt) return null;
+  if (thumbnailMode) return opt.preview || opt.values[0];
+  if (!(gameName in demoChoices)) {
+    let saved = null;
+    try { saved = localStorage.getItem("choice:" + gameName); } catch (e) {}
+    demoChoices[gameName] = opt.values.includes(saved) ? saved : opt.values[0];
+  }
+  return demoChoices[gameName];
+}
+
+function showOptions(gameName) {
+  const box = $("demo-options");
+  const opt = demos[gameName].options;
+  box.hidden = !opt;
+  if (!opt) return;
+  box.innerHTML = `<span class="demo-options-label">${opt.label}:</span>` +
+    opt.values.map((v) => `<button class="demo-option ${v === demoChoice(gameName) ? "on" : ""}" data-value="${v}">${v}</button>`).join("");
+  for (const b of box.querySelectorAll(".demo-option")) {
+    b.addEventListener("click", () => {
+      demoChoices[gameName] = b.dataset.value;
+      try { localStorage.setItem("choice:" + gameName, b.dataset.value); } catch (e) {}
+      showOptions(gameName);
+      canvas.focus();
+    });
+  }
+}
+
 // ---------- Running a demo ----------
 
 let demoGame = null, demoState = null, demoFrame = 0, demoLast = 0, demoExtra = 0;
@@ -648,6 +682,7 @@ function openDemo(game) {
   demoGame = game.name;
   $("demo-title").textContent = "🎮 " + game.name;
   $("demo-help").textContent = demos[game.name].help;
+  showOptions(game.name);
   $("demo").hidden = false;
   document.body.classList.add("demo-open");
   restartDemo();
@@ -749,8 +784,10 @@ $("demo").addEventListener("click", (e) => { if (e.target === $("demo")) closeDe
 
 // ---------- Pictures on the game cards ----------
 // Each card shows a scene from its game, drawn with the same code as the game.
+let thumbnailMode = false;
 function drawThumbnails(tries = 0) {
   missingPicture = false;
+  thumbnailMode = true;
   for (const c of document.querySelectorAll(".card-thumb")) {
     const demo = demos[c.dataset.game];
     if (!demo) continue;
@@ -758,6 +795,7 @@ function drawThumbnails(tries = 0) {
     ctx.clearRect(0, 0, W, H);
     demo.draw(ctx, demo.preview());
   }
+  thumbnailMode = false;
   // Pictures load a moment later; draw again until they're all there.
   if (missingPicture && tries < 40) setTimeout(() => drawThumbnails(tries + 1), 100);
 }

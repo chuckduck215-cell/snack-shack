@@ -48,6 +48,29 @@ function neonBall(r, color, light) {
     ring(-3, 1, light) + `<circle cx="${c}" cy="${c}" r="${r / 3}" fill="#ffffff"/>`);
 }
 
+// The platformer player: a rounded box with a face, plus an optional cosmetic.
+const cosmetics = ["None", "Cap", "Crown", "Party Hat", "Sunglasses", "Bow"];
+function boxPlayer(cosmetic = "None") {
+  const body = `<rect x="3" y="16" width="34" height="34" rx="10" fill="#4c97ff" stroke="#2f6fd6" stroke-width="3"/>`;
+  const eyes = cosmetic === "Sunglasses"
+    ? `<rect x="7" y="25" width="11" height="7" rx="2" fill="#222"/><rect x="22" y="25" width="11" height="7" rx="2" fill="#222"/>
+       <rect x="17" y="27" width="6" height="2" fill="#222"/><rect x="9" y="26" width="4" height="2" fill="#fff" opacity="0.7"/>`
+    : `<circle cx="14" cy="29" r="4" fill="#fff"/><circle cx="26" cy="29" r="4" fill="#fff"/>
+       <circle cx="15" cy="30" r="2" fill="#222"/><circle cx="27" cy="30" r="2" fill="#222"/>`;
+  const mouth = `<path d="M14 39 Q20 44 26 39" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>`;
+  const hats = {
+    "Cap": `<path d="M7 18 Q7 5 20 5 Q33 5 33 18 Z" fill="#e8455d" stroke="#b02a3f" stroke-width="2"/>
+            <rect x="18" y="15" width="21" height="5" rx="2.5" fill="#b02a3f"/><circle cx="20" cy="5" r="2" fill="#b02a3f"/>`,
+    "Crown": `<path d="M8 18 L8 6 L14 12 L20 3 L26 12 L32 6 L32 18 Z" fill="#ffbf00" stroke="#cc8f00" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="20" cy="13" r="2" fill="#e8455d"/>`,
+    "Party Hat": `<path d="M12 18 L20 1 L28 18 Z" fill="#9966ff" stroke="#774dcb" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M15.5 12 H24.5 M17.8 7 H22.2" stroke="#ffbf00" stroke-width="2.5"/><circle cx="20" cy="2" r="2.5" fill="#ff5fa2"/>`,
+    "Bow": `<path d="M25 11 L17 5 L17 17 Z M25 11 L33 5 L33 17 Z" fill="#ff5fa2" stroke="#c94580" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="25" cy="11" r="3" fill="#c94580"/>`,
+  };
+  return svg(40, 52, body + eyes + mouth + (hats[cosmetic] || ""));
+}
+
 const assets = {
   "Pong": {
     sprites: {
@@ -77,23 +100,14 @@ const assets = {
         <rect x="10" y="460" width="64" height="300"/><rect x="2" y="450" width="80" height="34" rx="4"/></g>`),
     },
     backdrops: {
-      "Sky": svg(480, 360, `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc6ff"/><stop offset="1" stop-color="#d6f0ff"/></linearGradient></defs>
-        <rect width="480" height="360" fill="url(#s)"/>
-        <g fill="#ffffff" opacity="0.9"><ellipse cx="90" cy="70" rx="46" ry="18"/><ellipse cx="120" cy="60" rx="30" ry="18"/>
-        <ellipse cx="360" cy="110" rx="54" ry="20"/><ellipse cx="390" cy="98" rx="32" ry="18"/></g>
-        <path d="M0 330 Q60 300 120 330 T240 330 T360 330 T480 330 V360 H0 Z" fill="#8fd18f"/>`),
+      "Sky": kenneyArt.sky,
     },
   },
 
   "Donut Clicker": {
     sprites: {
-      "Donut": svg(160, 160, `<circle cx="80" cy="80" r="74" fill="#d9a066" stroke="#a8743f" stroke-width="5"/>
-        <path d="M80 14 C120 14 150 40 148 80 C150 100 136 106 126 98 C116 112 100 104 96 116 C84 126 70 112 60 120 C46 124 40 108 28 108 C14 104 12 90 12 80 C12 40 42 14 80 14 Z" fill="#ff5fa2"/>
-        <circle cx="80" cy="80" r="24" fill="#ffffff" stroke="#a8743f" stroke-width="5"/>
-        <g stroke-width="5" stroke-linecap="round"><line x1="50" y1="40" x2="60" y2="36" stroke="#ffbf00"/><line x1="100" y1="34" x2="110" y2="40" stroke="#4c97ff"/>
-        <line x1="120" y1="64" x2="126" y2="74" stroke="#2bb673"/><line x1="36" y1="66" x2="40" y2="76" stroke="#ffffff"/><line x1="70" y1="50" x2="80" y2="48" stroke="#9966ff"/></g>`),
-      "Upgrade": svg(150, 56, `<rect x="3" y="3" width="144" height="50" rx="16" fill="#2bb673" stroke="#1f8a56" stroke-width="4"/>
-        <text x="75" y="36" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">UPGRADE</text>`),
+      "Donut": kenneyArt.donut,
+      "Upgrade": kenneyArt.upgrade,
     },
     backdrops: {
       "Bakery": svg(480, 360, `<rect width="480" height="360" fill="#ffe6f2"/>
@@ -125,12 +139,18 @@ const assets = {
 
   "Platformer": {
     sprites: {
-      "Player": kenneyArt.alien,
+      "Player": boxPlayer("None"),
+      // Cosmetics: add these as extra costumes of the Player sprite.
+      "Player (Cap)": boxPlayer("Cap"),
+      "Player (Crown)": boxPlayer("Crown"),
+      "Player (Party Hat)": boxPlayer("Party Hat"),
+      "Player (Sunglasses)": boxPlayer("Sunglasses"),
+      "Player (Bow)": boxPlayer("Bow"),
       "Coin": kenneyArt.coin,
       "Flag": kenneyArt.flag,
-      "Left button": arrowButton("Left", "M44 18 L22 35 L44 52 Z"),
-      "Right button": arrowButton("Right", "M26 18 L48 35 L26 52 Z"),
-      "Jump button": arrowButton("Jump", "M18 44 L35 22 L52 44 Z"),
+      "Left button": kenneyArt.btn_left,
+      "Right button": kenneyArt.btn_right,
+      "Jump button": kenneyArt.btn_jump,
     },
     backdrops: {
       // Ground and platforms are exactly #00aa00. Mind the gap!
@@ -143,15 +163,10 @@ const assets = {
       "Basket": svg(110, 60, `<path d="M6 14 H104 L92 56 H18 Z" fill="#c98b4a" stroke="#8a5a33" stroke-width="4"/>
         <g stroke="#8a5a33" stroke-width="3"><line x1="12" y1="28" x2="98" y2="28"/><line x1="16" y1="42" x2="94" y2="42"/>
         <line x1="40" y1="14" x2="44" y2="56"/><line x1="70" y1="14" x2="66" y2="56"/></g>`),
-      "Apple": svg(40, 44, `<path d="M20 12 C8 4 0 16 3 28 C6 40 14 44 20 40 C26 44 34 40 37 28 C40 16 32 4 20 12 Z" fill="#e8455d" stroke="#b02a3f" stroke-width="3"/>
-        <path d="M20 12 Q21 5 25 2" fill="none" stroke="#6b4a2b" stroke-width="3"/><path d="M22 8 Q30 2 34 8 Q28 12 22 8 Z" fill="#2bb673"/>`),
+      "Apple": kenneyArt.apple,
     },
     backdrops: {
-      "Orchard": svg(480, 360, `<rect width="480" height="360" fill="#e6f7ff"/>
-        <rect x="0" y="290" width="480" height="70" fill="#7ccf6b"/>
-        <g fill="#2f9e4f"><circle cx="70" cy="200" r="60"/><circle cx="410" cy="190" r="66"/></g>
-        <g fill="#8a5a33"><rect x="62" y="240" width="16" height="60"/><rect x="402" y="236" width="16" height="64"/></g>
-        <g fill="#e8455d"><circle cx="50" cy="190" r="7"/><circle cx="90" cy="214" r="7"/><circle cx="390" cy="170" r="7"/><circle cx="430" cy="206" r="7"/></g>`),
+      "Orchard": kenneyArt.orchard,
     },
   },
 

@@ -1,0 +1,8 @@
+Game art credits (all CC0 / public domain — free for any use)
+
+- Kenney (www.kenney.nl): Animal Pack Redux, Platformer Pack Redux, Space Shooter Redux,
+  Racing Pack, Food Kit, UI Pack, Mobile Controls. See LICENSE-kenney.txt.
+  Downloaded from Kenney's own uploads on opengameart.org.
+- Donut Pack by William: https://opengameart.org/content/donut-pack (CC0)
+
+All images here were resized (and the race car turned to face right) for the games.

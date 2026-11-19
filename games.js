@@ -400,7 +400,7 @@ end`,
     steps: [
       {
         sprite: "Stage",
-        text: "Paint a backdrop with the ground and some floating platforms, all in the same green color. Add a Player sprite, a Coin sprite and a Flag sprite.",
+        text: "Paint a backdrop with the ground and some floating platforms, all in the same green color. Add a Player sprite, a Coin sprite and a Flag sprite. Want cosmetics? Download the box Player's extra looks (cap, crown, party hat, sunglasses, bow), open the Player's Costumes tab, and pick Upload Costume for each one. Click a costume to wear it!",
         code: `when green flag clicked
 switch backdrop to (Level 1 v)`,
       },

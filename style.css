@@ -203,6 +203,10 @@ body.demo-open { overflow: hidden; }
 .demo-help { margin: 0; font-weight: 700; line-height: 1.4; }
 #demo-restart { align-self: flex-start; }
 .demo-ask { display: flex; gap: 8px; }
+.demo-options { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.demo-options-label { font-weight: 800; margin-right: 4px; }
+.demo-option { font-size: 0.85rem; padding: 6px 12px; background: var(--code-bg); color: #2d2a4a; box-shadow: none; border: 2px solid var(--code-line); }
+.demo-option.on { background: var(--purple); color: #fff; border-color: var(--purple); }
 .demo-ask input {
   flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; padding: 10px 14px;
   border-radius: 999px; border: 2px solid var(--blue); background: var(--surface); color: var(--fg);
