@@ -285,7 +285,7 @@ say [You win! 🎉] for (3) seconds`,
     steps: [
       {
         sprite: "Stage",
-        text: "Click the Stage and paint a maze backdrop. Draw all the walls in the same blue color. Then add a small Player sprite and a Goal sprite (like a star) at the end of the maze.",
+        text: "Click the Stage and add the Maze backdrop (the sandy floor). Then add the Walls sprite: download it below, or paint your own maze walls as one sprite named Walls. Add a small Player sprite and a Goal sprite (like a star) at the end of the maze.",
         code: `when green flag clicked
 switch backdrop to (Maze v)`,
       },
@@ -337,19 +337,19 @@ end`,
       },
       {
         sprite: "Player",
-        text: "Stop at the walls! Inside each arrow key 'if', add a check: if you're touching the wall color, move back the other way. Here's the one for the right arrow. Do the same for the other three (just flip the numbers).",
+        text: "Stop at the walls! Inside each arrow key 'if', add a check: if you're touching the Walls, move back the other way. Here's the one for the right arrow. Do the same for the other three (just flip the numbers).",
         code: `if <key (right arrow v) pressed?> then
   change x by (3)
-  if <touching color [#0000ff]?> then
+  if <touching (Walls v)?> then
     change x by (-3)
   end
 end`,
         mobile: {
-          text: "Stop at the walls! Right after the 'move 3 steps', check if you're touching the wall color. If you are, move 3 steps backward.",
+          text: "Stop at the walls! Right after the 'move 3 steps', check if you're touching the Walls. If you are, move 3 steps backward.",
           code: `if <mouse down?> then
   point towards (mouse-pointer v)
   move (3) steps
-  if <touching color [#0000ff]?> then
+  if <touching (Walls v)?> then
     move (-3) steps
   end
 end`,
@@ -361,7 +361,7 @@ end`,
         code: `if <mouse down?> then
   point towards (mouse-pointer v)
   move (3) steps
-  if <touching color [#0000ff]?> then
+  if <touching (Walls v)?> then
     move (-3) steps
   end
 end`,
@@ -400,7 +400,7 @@ end`,
     steps: [
       {
         sprite: "Stage",
-        text: "Paint a backdrop with the ground and some floating platforms, all in the same green color. Add a Player sprite, a Coin sprite and a Flag sprite. Want cosmetics? Download the box Player's extra looks (cap, crown, party hat, sunglasses, bow), open the Player's Costumes tab, and pick Upload Costume for each one. Click a costume to wear it!",
+        text: "Add the sky backdrop (Level 1) and the Ground sprite: it has the grassy ground and three floating platforms (download it below, or paint your own as one sprite named Ground). Add a Player sprite, a Coin sprite and a Flag sprite. Want cosmetics? Download the box Player's extra looks (cap, crown, party hat, sunglasses, bow), open the Player's Costumes tab, and pick Upload Costume for each one. Click a costume to wear it!",
         code: `when green flag clicked
 switch backdrop to (Level 1 v)`,
       },
@@ -439,11 +439,11 @@ end`,
       },
       {
         sprite: "Player",
-        text: "Land on the ground. If the player touches green, undo that last move and set y speed to 0. While on the ground, pressing the up arrow makes it jump!",
+        text: "Land on the ground. If the player touches the Ground, undo that last move and set y speed to 0. While on the ground, pressing the up arrow makes it jump!",
         code: `forever
   change [y speed v] by (-1)
   change y by (y speed)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change y by ((0) - (y speed))
     set [y speed v] to (0)
     if <key (up arrow v) pressed?> then
@@ -452,11 +452,11 @@ end`,
   end
 end`,
         mobile: {
-          text: "Land on the ground. If the player touches green, undo that last move and set y speed to 0. While on the ground, pressing the Jump button (jump = 1) makes it jump!",
+          text: "Land on the ground. If the player touches the Ground, undo that last move and set y speed to 0. While on the ground, pressing the Jump button (jump = 1) makes it jump!",
           code: `forever
   change [y speed v] by (-1)
   change y by (y speed)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change y by ((0) - (y speed))
     set [y speed v] to (0)
     if <(jump) = (1)> then
@@ -466,11 +466,11 @@ end`,
 end`,
         },
         both: {
-          text: "Land on the ground. If the player touches green, undo that last move and set y speed to 0. While on the ground, the up arrow OR the Jump button makes it jump!",
+          text: "Land on the ground. If the player touches the Ground, undo that last move and set y speed to 0. While on the ground, the up arrow OR the Jump button makes it jump!",
           code: `forever
   change [y speed v] by (-1)
   change y by (y speed)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change y by ((0) - (y speed))
     set [y speed v] to (0)
     if <<key (up arrow v) pressed?> or <(jump) = (1)>> then
@@ -482,51 +482,51 @@ end`,
       },
       {
         sprite: "Player",
-        text: "Walk left and right. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into green, you step back, so you can't walk into walls.",
+        text: "Walk left and right. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into the Ground, you step back, so you can't walk into walls.",
         code: `if <key (right arrow v) pressed?> then
   point in direction (90)
   change x by (5)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change x by (-5)
   end
 end
 if <key (left arrow v) pressed?> then
   point in direction (-90)
   change x by (-5)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change x by (5)
   end
 end`,
         mobile: {
-          text: "Walk left and right with the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into green, you step back, so you can't walk into walls.",
+          text: "Walk left and right with the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into the Ground, you step back, so you can't walk into walls.",
           code: `if <(right) = (1)> then
   point in direction (90)
   change x by (5)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change x by (-5)
   end
 end
 if <(left) = (1)> then
   point in direction (-90)
   change x by (-5)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change x by (5)
   end
 end`,
         },
         both: {
-          text: "Walk left and right with the arrow keys OR the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into green, you step back, so you can't walk into walls.",
+          text: "Walk left and right with the arrow keys OR the buttons. Add these inside the same forever loop. 'point in direction' makes the player face the way it's walking. If you walk into the Ground, you step back, so you can't walk into walls.",
           code: `if <<key (right arrow v) pressed?> or <(right) = (1)>> then
   point in direction (90)
   change x by (5)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change x by (-5)
   end
 end
 if <<key (left arrow v) pressed?> or <(left) = (1)>> then
   point in direction (-90)
   change x by (-5)
-  if <touching color [#00aa00]?> then
+  if <touching (Ground v)?> then
     change x by (5)
   end
 end`,
@@ -948,7 +948,7 @@ stop [all v]`,
     steps: [
       {
         sprite: "Car",
-        text: "Paint a backdrop: green grass with a gray race track loop on it. Add a small Car sprite (pointing right) and park it on the track. Make a 'speed' variable and set it to 0.",
+        text: "Add the Race Track backdrop (or paint green grass with a gray road loop on it). Add a small Car sprite (pointing right) and park it on the track. Make a 'speed' variable and set it to 0.",
         code: `when green flag clicked
 go to x: (0) y: (-130)
 point in direction (90)

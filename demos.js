@@ -234,13 +234,8 @@ const demos = {
     preview() { return { bird: { x: -100, y: 15 }, speed: 0, pipes: [{ x: -20, y: -10 }, { x: 220, y: 60 }], score: 3 }; },
     start() { return { bird: { x: -100, y: 0 }, speed: 0, pipes: [], wait: 0, score: 0, held: false }; },
     pipeHit(bird, p) {
-      const b = box(bird, 19, 19);
-      // The solid parts of a pipe: top and bottom pipe, plus their wider caps by the gap.
-      const parts = [
-        { x: p.x, y: p.y + 225, hw: 32, hh: 155 }, { x: p.x, y: p.y - 225, hw: 32, hh: 155 },
-        { x: p.x, y: p.y + 87, hw: 40, hh: 17 }, { x: p.x, y: p.y - 87, hw: 40, hh: 17 },
-      ];
-      return parts.some((part) => boxesTouch(b, part));
+      // The pillars are 70 wide, with a 140-pixel gap in the middle.
+      return Math.abs(bird.x - p.x) < 35 + 19 && Math.abs(bird.y - p.y) > 70 - 19;
     },
     update(s) {
       if (input.pressed === " ") s.speed = 10;
@@ -261,7 +256,7 @@ const demos = {
     },
     draw(ctx, s) {
       backdrop(ctx, "Flappy Flyer", "Sky");
-      for (const p of s.pipes) sprite(ctx, "Flappy Flyer", "Pipe", p.x, p.y, 84, 760);
+      for (const p of s.pipes) sprite(ctx, "Flappy Flyer", "Pipe", p.x, p.y, 70, 760);
       sprite(ctx, "Flappy Flyer", "Bird", s.bird.x, s.bird.y, 50, 50);
       monitors(ctx, [["score", s.score]]);
     },
@@ -305,16 +300,14 @@ const demos = {
 
   /* MAZE  (Player at 40% size, rotation style "don't rotate")
      go to x:-200 y:150, reset timer, forever:
-       if key right: change x by 3, if touching blue: change x by -3   (same for left, up, down)
-       if mouse down: point towards mouse-pointer, move 3 steps, if touching blue: move -3 steps
+       if key right: change x by 3, if touching Walls: change x by -3   (same for left, up, down)
+       if mouse down: point towards mouse-pointer, move 3 steps, if touching Walls: move -3 steps
        if touching Goal: say (join "Your time: " (round timer)) for 3 seconds, stop all */
   "Maze": {
     help: "Use the arrow keys, or hold your finger where you want to go. Walls stop you!",
     preview() { return { ...this.start(), p: { x: -90, y: -60, dir: 90 } }; },
-    walls: [[0, 0, 480, 10], [0, 350, 480, 10], [0, 0, 10, 360], [470, 0, 10, 360],
-      [95, 0, 10, 270], [195, 90, 10, 270], [295, 0, 10, 270], [395, 90, 10, 270],
-      [105, 175, 50, 10], [345, 175, 50, 10], [10, 175, 40, 10], [245, 175, 50, 10]],
-    touchingBlue(p) {
+    walls: artShapes.mazeWalls,             // where the Walls sprite is solid
+    touchingWalls(p) {
       const cx = toScreenX(p.x), cy = toScreenY(p.y);
       return this.walls.some(([x, y, w, h]) => Math.hypot(cx - clamp(cx, x, x + w), cy - clamp(cy, y, y + h)) < 7);
     },
@@ -322,14 +315,14 @@ const demos = {
     update(s) {
       s.frames++;
       const p = s.p;
-      if (key("ArrowRight")) { p.x += 3; if (this.touchingBlue(p)) p.x -= 3; }
-      if (key("ArrowLeft")) { p.x -= 3; if (this.touchingBlue(p)) p.x += 3; }
-      if (key("ArrowUp")) { p.y += 3; if (this.touchingBlue(p)) p.y -= 3; }
-      if (key("ArrowDown")) { p.y -= 3; if (this.touchingBlue(p)) p.y += 3; }
+      if (key("ArrowRight")) { p.x += 3; if (this.touchingWalls(p)) p.x -= 3; }
+      if (key("ArrowLeft")) { p.x -= 3; if (this.touchingWalls(p)) p.x += 3; }
+      if (key("ArrowUp")) { p.y += 3; if (this.touchingWalls(p)) p.y -= 3; }
+      if (key("ArrowDown")) { p.y -= 3; if (this.touchingWalls(p)) p.y += 3; }
       if (mouseDown()) {
         pointTowardsMouse(p);
         move(p, 3);
-        if (this.touchingBlue(p)) move(p, -3);
+        if (this.touchingWalls(p)) move(p, -3);
       }
       if (boxesTouch(box(p, 7, 7), box(s.goal, 18, 18))) {
         sayThenStop(s, "player", "Your time: " + Math.round(s.frames / FPS), 3);
@@ -337,6 +330,7 @@ const demos = {
     },
     draw(ctx, s) {
       backdrop(ctx, "Maze", "Maze");
+      sprite(ctx, "Maze", "Walls", 0, 0, 480, 360);
       sprite(ctx, "Maze", "Goal", s.goal.x, s.goal.y, 50, 50);
       sprite(ctx, "Maze", "Player", s.p.x, s.p.y, 16, 16);
       drawBubble(ctx, s, "player", s.p.x, s.p.y + 8);
@@ -347,10 +341,10 @@ const demos = {
      Buttons (Left/Right/Jump): forever: if mouse down and touching mouse-pointer: set var to 1, else 0
      Player: rotation style left-right, go to x:-180 y:0, set y speed to 0, forever:
        change y speed by -1, change y by y speed
-       if touching green: change y by (0 - y speed), set y speed to 0,
+       if touching Ground: change y by (0 - y speed), set y speed to 0,
          if key up or jump = 1: set y speed to 12
-       if key right or right = 1: point in direction 90, change x by 5, if touching green: change x by -5
-       if key left or left = 1: point in direction -90, change x by -5, if touching green: change x by 5
+       if key right or right = 1: point in direction 90, change x by 5, if touching Ground: change x by -5
+       if key left or left = 1: point in direction -90, change x by -5, if touching Ground: change x by 5
        if y position < -170: go to x:-180 y:0, set y speed to 0
      Coin: show, wait until touching Player, change coins by 1, start sound, hide
      Flag: wait until touching Player, say (join "You win with " coins " coins!") for 2 seconds, stop all */
@@ -358,8 +352,7 @@ const demos = {
     help: "← → to run and ↑ to jump, or use the round buttons. Grab the coin and reach the flag! Pick a cosmetic below.",
     options: { label: "Cosmetic", values: ["None", "Cap", "Crown", "Party Hat", "Sunglasses", "Bow"], preview: "Cap" },
     preview() { return { ...this.start(), p: { x: -60, y: -40, dir: 90 } }; },
-    // Only the green parts of the backdrop (the brown dirt isn't green).
-    green: [[0, 300, 200, 18], [260, 300, 220, 18], [110, 240, 80, 14], [280, 236, 90, 14], [390, 180, 90, 14]],
+    green: artShapes.platformerGround,      // where the Ground sprite is solid
     buttons: { left: { x: -205, y: -150 }, right: { x: -135, y: -150 }, jump: { x: 205, y: -150 } },
     touchingGreen(p) {
       const l = toScreenX(p.x) - 17, r = toScreenX(p.x) + 17, t = toScreenY(p.y) - 26, b = toScreenY(p.y) + 24;
@@ -392,6 +385,7 @@ const demos = {
     },
     draw(ctx, s) {
       backdrop(ctx, "Platformer", "Level 1");
+      sprite(ctx, "Platformer", "Ground", 0, 0, 480, 360);
       if (s.coin.shown) sprite(ctx, "Platformer", "Coin", s.coin.x, s.coin.y, 30, 30);
       sprite(ctx, "Platformer", "Flag", s.flag.x, s.flag.y, 50, 50);
       const look = demoChoice("Platformer");
@@ -420,8 +414,8 @@ const demos = {
       if (key("ArrowRight")) b.x += 8;
       if (key("ArrowLeft")) b.x -= 8;
       if (mouseDown()) b.x = mouseX();
-      fence(b, 55, 30);
-      const touching = boxesTouch(box(a, 16, 18), box(b, 50, 24));
+      fence(b, 40, 40);
+      const touching = boxesTouch(box(a, 16, 18), box(b, 38, 38));
       if (touching || a.y < -170) {
         if (touching) s.score += 1; else s.lives -= 1;
         a.x = pickRandom(-220, 220); a.y = 180;
@@ -434,8 +428,8 @@ const demos = {
     draw(ctx, s) {
       backdrop(ctx, "Catch the Fruit", "Orchard");
       sprite(ctx, "Catch the Fruit", "Apple", s.apple.x, s.apple.y, 43, 44);
-      sprite(ctx, "Catch the Fruit", "Basket", s.basket.x, s.basket.y, 110, 60);
-      drawBubble(ctx, s, "basket", s.basket.x, s.basket.y + 30);
+      sprite(ctx, "Catch the Fruit", "Basket", s.basket.x, s.basket.y, 80, 80);
+      drawBubble(ctx, s, "basket", s.basket.x, s.basket.y + 40);
       monitors(ctx, [["score", s.score], ["lives", s.lives]]);
     },
   },
@@ -471,7 +465,7 @@ const demos = {
         // The front mole (the last one drawn) gets the click.
         for (let i = s.moles.length - 1; i >= 0; i--) {
           const m = s.moles[i];
-          if (m.shown && boxesTouch({ x: mouseX(), y: mouseY(), hw: 0, hh: 0 }, { x: m.x, y: m.y + 2, hw: 30, hh: 32 })) {
+          if (m.shown && boxesTouch({ x: mouseX(), y: mouseY(), hw: 0, hh: 0 }, { x: m.x, y: m.y, hw: 34, hh: 20 })) {
             s.score += 1; m.shown = false; break;
           }
         }
@@ -480,7 +474,7 @@ const demos = {
     },
     draw(ctx, s) {
       backdrop(ctx, "Whack-a-Mole", s.gameOver ? "Game Over" : "Grass");
-      for (const m of s.moles) if (m.shown) sprite(ctx, "Whack-a-Mole", "Mole", m.x, m.y, 80, 80);
+      for (const m of s.moles) if (m.shown) sprite(ctx, "Whack-a-Mole", "Mole", m.x, m.y, 72, 42);
       monitors(ctx, [["score", s.score]]);
     },
   },
@@ -680,7 +674,7 @@ function showAsk(on) {
 function openDemo(game) {
   if (!demos[game.name]) return;
   demoGame = game.name;
-  $("demo-title").textContent = "🎮 " + game.name;
+  $("demo-title").textContent = game.name;
   $("demo-help").textContent = demos[game.name].help;
   showOptions(game.name);
   $("demo").hidden = false;

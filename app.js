@@ -4,9 +4,9 @@
 const $ = (id) => document.getElementById(id);
 
 const modeNames = {
-  mobile: "📱 Phone or tablet",
-  pc: "💻 Computer",
-  both: "🔀 Both",
+  mobile: "Phone or tablet",
+  pc: "Computer",
+  both: "Both",
 };
 
 let currentGame = null;  // the game we're building
@@ -28,7 +28,7 @@ function showGameCards() {
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = `
-      <div class="card-top" style="border-color:${game.color}">
+      <div class="card-top">
         <canvas class="card-thumb" width="480" height="360" data-game="${game.name}" aria-label="Picture of ${game.name}"></canvas>
       </div>
       <div class="card-body">
@@ -36,7 +36,7 @@ function showGameCards() {
         <div class="meta"><span class="level ${game.level}">${game.level}</span></div>
         <p>${game.description}</p>
         <div class="card-buttons">
-          <button class="try-small">🎮 Try it</button>
+          <button class="try-small">Play it</button>
           <button class="start-tutorial">Start Tutorial</button>
         </div>
       </div>`;
@@ -49,7 +49,7 @@ function showGameCards() {
 // ---------- Page 2: phone, computer, or both? ----------
 function askMode(game) {
   currentGame = game;
-  $("picker-title").textContent = game.emoji + " " + game.name;
+  $("picker-title").textContent = game.name;
   showPage("mode-picker");
 }
 
@@ -68,7 +68,7 @@ function startTutorial(mode) {
   currentMode = mode;
   steps = stepsFor(currentGame, mode);
   currentStep = 0;
-  $("tutorial-title").textContent = currentGame.emoji + " " + currentGame.name;
+  $("tutorial-title").textContent = currentGame.name;
   $("mode-chip").textContent = "Playing on: " + modeNames[mode] + " · Change";
   // Ready-made sprites and backdrops (from assets.js).
   $("assets-panel").innerHTML = assetsPanel(currentGame.name);
@@ -88,7 +88,7 @@ function showStep() {
 
   $("step-count").textContent = `Step ${currentStep + 1} of ${total}`;
   $("progress-fill").style.width = ((currentStep + 1) / total) * 100 + "%";
-  $("step-sprite").textContent = "🎭 " + step.sprite;
+  $("step-sprite").textContent = step.sprite === "Stage" ? "On the Stage" : "Sprite: " + step.sprite;
   $("step-text").textContent = step.text;
 
   // The sprite or backdrop this step is about, ready to download.
@@ -115,7 +115,7 @@ function showStep() {
   }
 
   $("back-button").disabled = currentStep === 0;
-  $("next-button").textContent = currentStep === total - 1 ? "Finish 🎉" : "Next ▶";
+  $("next-button").textContent = currentStep === total - 1 ? "Finish" : "Next →";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 

@@ -6,8 +6,8 @@
 // "Upload Sprite", or hover "Choose a Backdrop" and pick "Upload Backdrop".
 //
 // Colors that the tutorials check with "touching color" are exact:
-//   maze walls #0000ff, platformer ground #00aa00, race-track grass #00aa00,
-//   Pong's bottom line #ff0000.
+//   race-track grass #00aa00 and Pong's bottom line #ff0000.
+// The maze walls and the platformer ground are sprites (Walls and Ground).
 // Backdrops are 480 x 360, the size of the Scratch stage.
 
 const svg = (w, h, body) =>
@@ -95,9 +95,7 @@ const assets = {
     sprites: {
       "Bird": kenneyArt.parrot,
       // Top pipe + gap + bottom pipe in one sprite, tall enough to cover the stage.
-      "Pipe": svg(84, 760, `<g fill="#2bb673" stroke="#1f8a56" stroke-width="4">
-        <rect x="10" y="0" width="64" height="300"/><rect x="2" y="276" width="80" height="34" rx="4"/>
-        <rect x="10" y="460" width="64" height="300"/><rect x="2" y="450" width="80" height="34" rx="4"/></g>`),
+      "Pipe": kenneyArt.pillar,
     },
     backdrops: {
       "Sky": kenneyArt.sky,
@@ -110,10 +108,7 @@ const assets = {
       "Upgrade": kenneyArt.upgrade,
     },
     backdrops: {
-      "Bakery": svg(480, 360, `<rect width="480" height="360" fill="#ffe6f2"/>
-        <g fill="#ffd1e6"><rect x="0" y="0" width="40" height="260"/><rect x="80" y="0" width="40" height="260"/><rect x="160" y="0" width="40" height="260"/>
-        <rect x="240" y="0" width="40" height="260"/><rect x="320" y="0" width="40" height="260"/><rect x="400" y="0" width="40" height="260"/></g>
-        <rect x="0" y="260" width="480" height="100" fill="#b07a4a"/><rect x="0" y="256" width="480" height="10" fill="#8a5a33"/>`),
+      "Bakery": kenneyArt.bakery,
     },
   },
 
@@ -121,24 +116,17 @@ const assets = {
     sprites: {
       "Player": kenneyArt.chick,
       "Goal": kenneyArt.star,
+      "Walls": kenneyArt.walls,
     },
     backdrops: {
-      // Walls are exactly #0000ff. Start top-left (x: -200, y: 150), goal bottom-right.
-      "Maze": svg(480, 360, `<rect width="480" height="360" fill="#f4f1ff"/>
-        <g fill="#0000ff">
-        <rect x="0" y="0" width="480" height="10"/><rect x="0" y="350" width="480" height="10"/>
-        <rect x="0" y="0" width="10" height="360"/><rect x="470" y="0" width="10" height="360"/>
-        <rect x="95" y="0" width="10" height="270"/><rect x="195" y="90" width="10" height="270"/>
-        <rect x="295" y="0" width="10" height="270"/><rect x="395" y="90" width="10" height="270"/>
-        <rect x="105" y="175" width="50" height="10"/><rect x="345" y="175" width="50" height="10"/>
-        <rect x="10" y="175" width="40" height="10"/><rect x="245" y="175" width="50" height="10"/></g>
-        <text x="20" y="62" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#2bb673">START</text>
-        <text x="418" y="300" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#e8455d">GOAL</text>`),
+      // The old hand-drawn maze is no longer used (the Walls sprite and sandy floor are).
+      "Maze": kenneyArt.mazefloor,
     },
   },
 
   "Platformer": {
     sprites: {
+      "Ground": kenneyArt.ground,
       "Player": boxPlayer("None"),
       // Cosmetics: add these as extra costumes of the Player sprite.
       "Player (Cap)": boxPlayer("Cap"),
@@ -160,9 +148,7 @@ const assets = {
 
   "Catch the Fruit": {
     sprites: {
-      "Basket": svg(110, 60, `<path d="M6 14 H104 L92 56 H18 Z" fill="#c98b4a" stroke="#8a5a33" stroke-width="4"/>
-        <g stroke="#8a5a33" stroke-width="3"><line x1="12" y1="28" x2="98" y2="28"/><line x1="16" y1="42" x2="94" y2="42"/>
-        <line x1="40" y1="14" x2="44" y2="56"/><line x1="70" y1="14" x2="66" y2="56"/></g>`),
+      "Basket": kenneyArt.crate,
       "Apple": kenneyArt.apple,
     },
     backdrops: {
@@ -172,19 +158,11 @@ const assets = {
 
   "Whack-a-Mole": {
     sprites: {
-      "Mole": svg(80, 80, `<ellipse cx="40" cy="70" rx="36" ry="9" fill="#5a3a1e"/>
-        <path d="M10 70 C10 30 22 10 40 10 C58 10 70 30 70 70 Z" fill="#8b5e3c" stroke="#5a3a1e" stroke-width="3"/>
-        <circle cx="31" cy="34" r="4" fill="#222"/><circle cx="49" cy="34" r="4" fill="#222"/>
-        <ellipse cx="40" cy="46" rx="9" ry="6" fill="#ff8fb5"/><rect x="35" y="52" width="10" height="7" fill="#fff"/>`),
+      "Mole": kenneyArt.mouse,
     },
     backdrops: {
-      "Grass": svg(480, 360, `<rect width="480" height="360" fill="#7ccf6b"/>
-        <g fill="#5fb84f"><circle cx="40" cy="40" r="6"/><circle cx="200" cy="90" r="5"/><circle cx="420" cy="60" r="6"/><circle cx="300" cy="300" r="5"/><circle cx="90" cy="300" r="6"/></g>
-        <g fill="#5a3a1e"><ellipse cx="100" cy="110" rx="44" ry="14"/><ellipse cx="240" cy="110" rx="44" ry="14"/><ellipse cx="380" cy="110" rx="44" ry="14"/>
-        <ellipse cx="100" cy="250" rx="44" ry="14"/><ellipse cx="240" cy="250" rx="44" ry="14"/><ellipse cx="380" cy="250" rx="44" ry="14"/></g>`),
-      "Game Over": svg(480, 360, `<rect width="480" height="360" fill="#2d2a4a"/>
-        <text x="240" y="170" font-family="Arial, sans-serif" font-size="56" font-weight="bold" fill="#ffbf00" text-anchor="middle">GAME OVER</text>
-        <text x="240" y="220" font-family="Arial, sans-serif" font-size="22" fill="#ffffff" text-anchor="middle">Click the green flag to play again</text>`),
+      "Grass": kenneyArt.meadow,
+      "Game Over": kenneyArt.gameover,
     },
   },
 
@@ -193,10 +171,7 @@ const assets = {
       "Host": kenneyArt.owl,
     },
     backdrops: {
-      "Quiz Show": svg(480, 360, `<rect width="480" height="360" fill="#3b2a6b"/>
-        <g fill="#ffbf00" opacity="0.25"><path d="M240 360 L0 0 H80 Z"/><path d="M240 360 L160 0 H240 Z"/><path d="M240 360 L320 0 H400 Z"/><path d="M240 360 L480 60 V0 H460 Z"/></g>
-        <rect x="140" y="250" width="200" height="110" rx="10" fill="#9966ff" stroke="#ffbf00" stroke-width="5"/>
-        <text x="240" y="315" font-family="Arial, sans-serif" font-size="34" font-weight="bold" fill="#ffbf00" text-anchor="middle">QUIZ</text>`),
+      "Quiz Show": kenneyArt.quiz,
     },
   },
 
@@ -221,9 +196,7 @@ const assets = {
     },
     backdrops: {
       // Everything that isn't road is exactly #00aa00 grass.
-      "Race Track": svg(480, 360, `<rect width="480" height="360" fill="#00aa00"/>
-        <rect x="65" y="55" width="350" height="250" rx="115" fill="none" stroke="#7a7a7a" stroke-width="96"/>
-        <rect x="65" y="55" width="350" height="250" rx="115" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="16 14"/>`),
+      "Race Track": kenneyArt.racetrack,
     },
   },
 };
@@ -288,7 +261,11 @@ function assetsPanel(gameName) {
 function assetsForStep(gameName, spriteName) {
   const set = assets[gameName];
   if (!set) return [];
-  if (spriteName === "Stage") return Object.entries(set.backdrops || {}).map(([n, s]) => [n, "Backdrop", s]);
+  if (spriteName === "Stage") {
+    // Backdrops, plus the Walls or Ground sprite that goes with them.
+    const extra = Object.entries(set.sprites || {}).filter(([n]) => n === "Walls" || n === "Ground").map(([n, s]) => [n, "Sprite", s]);
+    return [...Object.entries(set.backdrops || {}).map(([n, s]) => [n, "Backdrop", s]), ...extra];
+  }
   if (spriteName === "Buttons") {
     return Object.entries(set.sprites || {}).filter(([n]) => n.endsWith("button")).map(([n, s]) => [n, "Sprite", s]);
   }

@@ -20,4 +20,4 @@ to load the scratchblocks library, which draws the Scratch blocks).
 Some sprites and backdrops are from Kenney's free CC0 packs (Animal Pack Redux, Platformer Pack Redux,
 Space Shooter Redux, Racing Pack, Food Kit, UI Pack, Mobile Controls), downloaded from OpenGameArt.org. See `art/LICENSE-kenney.txt`.
 The donut is from the CC0 [Donut Pack](https://opengameart.org/content/donut-pack) by William on OpenGameArt.
-The platformer's box player and its cosmetics are drawn in `assets.js`.
+The maze walls, platformer ground and Flappy pillars are built from Kenney's tiles; the platformer's box player and its cosmetics are drawn in `assets.js`.
