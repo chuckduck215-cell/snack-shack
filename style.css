@@ -209,6 +209,9 @@ body.demo-open { overflow: hidden; }
 }
 .demo-ask button { padding: 10px 18px; border-radius: 999px; }
 
+.credits .wrap { padding-block: 8px 32px; color: var(--muted); font-size: 0.9rem; text-align: center; }
+.credits a { color: inherit; font-weight: 700; }
+
 @media (max-width: 500px) {
   #step-text { font-size: 1.1rem; }
   .step-box { padding: 16px; }

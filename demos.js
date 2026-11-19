@@ -234,7 +234,7 @@ const demos = {
     preview() { return { bird: { x: -100, y: 15 }, speed: 0, pipes: [{ x: -20, y: -10 }, { x: 220, y: 60 }], score: 3 }; },
     start() { return { bird: { x: -100, y: 0 }, speed: 0, pipes: [], wait: 0, score: 0, held: false }; },
     pipeHit(bird, p) {
-      const b = box(bird, 20, 16);
+      const b = box(bird, 19, 19);
       // The solid parts of a pipe: top and bottom pipe, plus their wider caps by the gap.
       const parts = [
         { x: p.x, y: p.y + 225, hw: 32, hh: 155 }, { x: p.x, y: p.y - 225, hw: 32, hh: 155 },
@@ -255,14 +255,14 @@ const demos = {
       // Bird
       s.speed -= 1;
       s.bird.y += s.speed;
-      fence(s.bird, 28, 22);
-      const touchingEdge = s.bird.y + 22 >= 180 || s.bird.y - 22 <= -180;
+      fence(s.bird, 25, 25);
+      const touchingEdge = s.bird.y + 25 >= 180 || s.bird.y - 25 <= -180;
       if (touchingEdge || s.pipes.some((p) => this.pipeHit(s.bird, p))) s.over = "Game over! Score: " + s.score;
     },
     draw(ctx, s) {
       backdrop(ctx, "Flappy Flyer", "Sky");
       for (const p of s.pipes) sprite(ctx, "Flappy Flyer", "Pipe", p.x, p.y, 84, 760);
-      sprite(ctx, "Flappy Flyer", "Bird", s.bird.x, s.bird.y, 56, 44);
+      sprite(ctx, "Flappy Flyer", "Bird", s.bird.x, s.bird.y, 50, 50);
       monitors(ctx, [["score", s.score]]);
     },
   },
@@ -365,7 +365,7 @@ const demos = {
       return this.green.some(([x, y, w, h]) => l < x + w && r > x && t < y + h && b > y);
     },
     start() {
-      return { p: { x: -180, y: 0, dir: 90 }, ys: 0, coins: 0, coin: { x: -10, y: -25, shown: true }, flag: { x: 200, y: 35 } };
+      return { p: { x: -180, y: 0, dir: 90 }, ys: 0, coins: 0, coin: { x: -10, y: -25, shown: true }, flag: { x: 200, y: 25 } };
     },
     update(s) {
       tickBubbles(s);
@@ -385,19 +385,19 @@ const demos = {
       if (p.y < -170) { p.x = -180; p.y = 0; s.ys = 0; }
       const me = box(p, 12, 23);
       if (s.coin.shown && boxesTouch(me, box(s.coin, 13, 13))) { s.coins += 1; s.coin.shown = false; }
-      if (boxesTouch(me, box(s.flag, 16, 33))) {
+      if (boxesTouch(me, box(s.flag, 18, 24))) {
         sayThenStop(s, "flag", "You win with " + s.coins + " coins!", 2);
       }
     },
     draw(ctx, s) {
       backdrop(ctx, "Platformer", "Level 1");
       if (s.coin.shown) sprite(ctx, "Platformer", "Coin", s.coin.x, s.coin.y, 30, 30);
-      sprite(ctx, "Platformer", "Flag", s.flag.x, s.flag.y, 40, 70);
-      sprite(ctx, "Platformer", "Player", s.p.x, s.p.y, 36, 48, 90, s.p.dir < 0);
+      sprite(ctx, "Platformer", "Flag", s.flag.x, s.flag.y, 50, 50);
+      sprite(ctx, "Platformer", "Player", s.p.x, s.p.y, 35, 48, 90, s.p.dir < 0);
       sprite(ctx, "Platformer", "Left button", this.buttons.left.x, this.buttons.left.y, 70, 70);
       sprite(ctx, "Platformer", "Right button", this.buttons.right.x, this.buttons.right.y, 70, 70);
       sprite(ctx, "Platformer", "Jump button", this.buttons.jump.x, this.buttons.jump.y, 70, 70);
-      drawBubble(ctx, s, "flag", s.flag.x, s.flag.y + 35);
+      drawBubble(ctx, s, "flag", s.flag.x, s.flag.y + 25);
       monitors(ctx, [["coins", s.coins]]);
     },
   },
@@ -527,8 +527,8 @@ const demos = {
     },
     draw(ctx, s) {
       backdrop(ctx, "Quiz Game", "Quiz Show");
-      sprite(ctx, "Quiz Game", "Host", s.host.x, s.host.y, 90, 120);
-      drawBubble(ctx, s, "host", s.host.x + 20, s.host.y + 60);
+      sprite(ctx, "Quiz Game", "Host", s.host.x, s.host.y, 96, 96);
+      drawBubble(ctx, s, "host", s.host.x + 20, s.host.y + 48);
       monitors(ctx, [["score", s.score]]);
     },
   },
@@ -555,7 +555,7 @@ const demos = {
       if (key("ArrowRight")) ship.x += 7;
       if (key("ArrowLeft")) ship.x -= 7;
       if (mouseDown()) ship.x = mouseX();
-      fence(ship, 30, 35);
+      fence(ship, 32, 24);
       if (s.fireWait > 0) s.fireWait--;
       else if (key(" ") || mouseDown()) { s.lasers.push({ x: ship.x, y: ship.y }); s.fireWait = seconds(0.3); }
       if (--s.rockWait <= 0) { s.rocks.push({ x: pickRandom(-220, 220), y: 180 }); s.rockWait = seconds(1); }
@@ -563,18 +563,18 @@ const demos = {
       for (const r of s.rocks) {
         if (r.y < -170) { r.gone = true; continue; }
         r.y -= 3;
-        if (s.lasers.some((l) => !l.gone && boxesTouch(box(l, 4, 13), box(r, 24, 22)))) { s.score += 1; r.gone = true; }
+        if (s.lasers.some((l) => !l.gone && boxesTouch(box(l, 3, 17), box(r, 25, 21)))) { s.score += 1; r.gone = true; }
       }
       s.lasers = s.lasers.filter((l) => !l.gone);
       s.rocks = s.rocks.filter((r) => !r.gone);
-      if (s.rocks.some((r) => boxesTouch(box(ship, 20, 30), box(r, 24, 22)))) sayThenStop(s, "ship", "Boom! 💥", 1);
+      if (s.rocks.some((r) => boxesTouch(box(ship, 26, 20), box(r, 25, 21)))) sayThenStop(s, "ship", "Boom! 💥", 1);
     },
     draw(ctx, s) {
       backdrop(ctx, "Space Shooter", "Space");
-      for (const l of s.lasers) sprite(ctx, "Space Shooter", "Laser", l.x, l.y, 8, 26);
-      for (const r of s.rocks) sprite(ctx, "Space Shooter", "Asteroid", r.x, r.y, 56, 52);
-      sprite(ctx, "Space Shooter", "Ship", s.ship.x, s.ship.y, 60, 70);
-      drawBubble(ctx, s, "ship", s.ship.x, s.ship.y + 35);
+      for (const l of s.lasers) sprite(ctx, "Space Shooter", "Laser", l.x, l.y, 6, 34);
+      for (const r of s.rocks) sprite(ctx, "Space Shooter", "Asteroid", r.x, r.y, 56, 47);
+      sprite(ctx, "Space Shooter", "Ship", s.ship.x, s.ship.y, 63, 48);
+      drawBubble(ctx, s, "ship", s.ship.x, s.ship.y + 24);
       monitors(ctx, [["score", s.score]]);
     },
   },
@@ -627,7 +627,7 @@ const demos = {
     draw(ctx, s) {
       backdrop(ctx, "Car Racer", "Race Track");
       sprite(ctx, "Car Racer", "Finish", s.finish.x, s.finish.y, 16, 90);
-      sprite(ctx, "Car Racer", "Car", s.car.x, s.car.y, 48, 28, s.car.dir);
+      sprite(ctx, "Car Racer", "Car", s.car.x, s.car.y, 48, 26, s.car.dir);
       drawBubble(ctx, s, "finish", s.finish.x, s.finish.y + 45);
       monitors(ctx, [["laps", s.laps]]);
     },
