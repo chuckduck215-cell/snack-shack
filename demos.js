@@ -1,38 +1,129 @@
-// demos.js — playable "Try it" versions of every game, so you can see what
-// you're about to build. They use the same sprites and backdrops as the
-// tutorials (from assets.js) and work with touch, mouse and keyboard.
+// demos.js — playable "Try it" versions of every game.
 //
-// Every demo has the same shape:
-//   help:   one line explaining the controls
-//   start() resets the game
-//   update() moves things one step (60 times a second)
-//   draw()  paints the picture
-// Set s.over to a message to end the game.
+// Each one copies its tutorial's finished Scratch blocks (the "Both" version,
+// so it works with touch AND keyboard), using the same numbers and rules:
+//   - It runs 30 times a second, like Scratch.
+//   - It uses Scratch's coordinates: x from -240 (left) to 240 (right),
+//     y from -180 (bottom) to 180 (top), and directions where 90 = right.
+//   - Speech bubbles and variable boxes look like Scratch's.
+// The comment above each game shows the blocks it copies.
+//
+// Every demo has:  help (a line about controls), start() (green flag),
+// update(s) (one Scratch frame) and draw(ctx, s).
+// Setting s.over ends the game (like "stop all").
 
-const W = 480, H = 360;          // the same size as the Scratch stage
-const input = { keys: {}, x: W / 2, y: H / 2, down: false, tapped: false, moved: false };
+const W = 480, H = 360, FPS = 30;
+const input = { keys: {}, x: W / 2, y: H / 2, down: false, tapped: false, pressed: null };
 
-// ---------- Helpers ----------
+// ---------- Scratch-like helpers ----------
+
+const toScreenX = (x) => x + 240;           // Scratch x -> canvas x
+const toScreenY = (y) => 180 - y;           // Scratch y -> canvas y (canvas y goes down)
+const mouseX = () => Math.round(input.x - 240);
+const mouseY = () => Math.round(180 - input.y);
+const mouseDown = () => input.down;
+const key = (name) => !!input.keys[name];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const seconds = (n) => Math.round(n * FPS);  // "wait n seconds" in frames
+
+// Scratch's "pick random": whole numbers if both ends are whole, otherwise decimals.
+function pickRandom(a, b) {
+  if (Number.isInteger(a) && Number.isInteger(b)) return a + Math.floor(Math.random() * (b - a + 1));
+  return a + Math.random() * (b - a);
+}
+
+// "move (n) steps" in the sprite's direction (0 = up, 90 = right).
+function move(o, steps) {
+  const r = o.dir * Math.PI / 180;
+  o.x += steps * Math.sin(r);
+  o.y += steps * Math.cos(r);
+}
+
+// Keep a direction between -179 and 180, like Scratch does.
+function wrapDir(d) {
+  d = ((d + 179) % 360 + 360) % 360 - 179;
+  return d;
+}
+
+// "point towards (mouse-pointer)"
+function pointTowardsMouse(o) {
+  const dx = mouseX() - o.x, dy = mouseY() - o.y;
+  if (dx === 0 && dy === 0) return;
+  o.dir = wrapDir(90 - Math.atan2(dy, dx) * 180 / Math.PI);
+}
+
+// Scratch won't let a sprite leave the stage completely: at least 15 pixels stay on it.
+function fence(o, hw, hh) {
+  const inset = Math.min(15, Math.floor(Math.min(hw, hh)));
+  o.x = clamp(o.x, -240 - hw + inset, 240 + hw - inset);
+  o.y = clamp(o.y, -180 - hh + inset, 180 + hh - inset);
+}
+
+// "if on edge, bounce" — Scratch's own rule.
+function bounceOnEdge(o, hw, hh) {
+  const dLeft = Math.max(0, 240 + (o.x - hw)), dRight = Math.max(0, 240 - (o.x + hw));
+  const dTop = Math.max(0, 180 - (o.y + hh)), dBottom = Math.max(0, 180 + (o.y - hh));
+  let edge = "", min = Infinity;
+  if (dLeft < min) { min = dLeft; edge = "left"; }
+  if (dTop < min) { min = dTop; edge = "top"; }
+  if (dRight < min) { min = dRight; edge = "right"; }
+  if (dBottom < min) { min = dBottom; edge = "bottom"; }
+  if (min > 0) return;                       // not touching an edge
+  const r = (90 - o.dir) * Math.PI / 180;
+  let dx = Math.cos(r), dy = -Math.sin(r);
+  if (edge === "left") dx = Math.max(0.2, Math.abs(dx));
+  if (edge === "top") dy = Math.max(0.2, Math.abs(dy));
+  if (edge === "right") dx = -Math.max(0.2, Math.abs(dx));
+  if (edge === "bottom") dy = -Math.max(0.2, Math.abs(dy));
+  o.dir = wrapDir(Math.atan2(dy, dx) * 180 / Math.PI + 90);
+  o.x = clamp(o.x, -240 + hw, 240 - hw);
+  o.y = clamp(o.y, -180 + hh, 180 - hh);
+}
+
+// Do two boxes touch? A box is {x, y, hw, hh}: center plus half width/height.
+function boxesTouch(a, b) {
+  return Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
+}
+const box = (o, hw, hh) => ({ x: o.x, y: o.y, hw, hh });
+
+// A speech bubble: say(s, who, text, secs) — secs 0 means "say" forever.
+function say(s, who, text, secs) {
+  s.bubbles = s.bubbles || {};
+  s.bubbles[who] = { text: String(text), t: secs ? seconds(secs) : Infinity };
+}
+function tickBubbles(s) {
+  for (const k in s.bubbles || {}) if (--s.bubbles[k].t <= 0) delete s.bubbles[k];
+}
+
+// "say ... for n seconds" then "stop all": freeze, show the bubble, then end.
+function sayThenStop(s, who, text, secs) {
+  say(s, who, text, secs);
+  s.ending = seconds(secs);
+  s.endText = text;
+}
+
+// ---------- Drawing helpers ----------
 
 const pictureCache = {};
 function picture(gameName, name) {
-  const key = gameName + "/" + name;
-  if (!pictureCache[key]) {
+  const k = gameName + "/" + name;
+  if (!pictureCache[k]) {
     const set = assets[gameName];
     const img = new Image();
     img.src = assetUrl(set.sprites[name] || set.backdrops[name]);
-    pictureCache[key] = img;
+    pictureCache[k] = img;
   }
-  return pictureCache[key];
+  return pictureCache[k];
 }
 
-// Draw a picture centered on (x, y), optionally turned by `angle`.
-function drawPicture(ctx, gameName, name, x, y, w, h, angle = 0) {
+// Draw a sprite at Scratch position (x, y), size w x h, turned to `dir`.
+function sprite(ctx, gameName, name, x, y, w, h, dir = 90, flip = false) {
   const img = picture(gameName, name);
   if (!img.complete) return;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
+  ctx.translate(toScreenX(x), toScreenY(y));
+  if (flip) ctx.scale(-1, 1);
+  else ctx.rotate((dir - 90) * Math.PI / 180);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
@@ -42,355 +133,487 @@ function backdrop(ctx, gameName, name) {
   if (img.complete) ctx.drawImage(img, 0, 0, W, H);
 }
 
-function label(ctx, text, x, y, size = 22, color = "#ffffff", align = "left") {
-  ctx.font = `bold ${size}px "Baloo 2", "Trebuchet MS", sans-serif`;
-  ctx.textAlign = align;
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = "rgba(0,0,0,0.55)";
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+function font(size, bold = true) {
+  return `${bold ? "bold " : ""}${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
 }
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
-const left = () => input.keys.ArrowLeft || input.keys.a;
-const right = () => input.keys.ArrowRight || input.keys.d;
-const up = () => input.keys.ArrowUp || input.keys.w;
-const downKey = () => input.keys.ArrowDown || input.keys.s;
-const space = () => input.keys[" "];
+// Variable boxes in the top-left corner, like Scratch's.
+function monitors(ctx, list) {
+  let y = 6;
+  for (const [name, value] of list) {
+    ctx.font = font(12);
+    const nameW = ctx.measureText(name).width;
+    const val = String(Math.round(value * 100) / 100);
+    const valW = Math.max(30, ctx.measureText(val).width + 14);
+    const w = nameW + valW + 18;
+    ctx.fillStyle = "#e6f0ff"; ctx.strokeStyle = "#c4ccd6"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(6, y, w, 22, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#575e75"; ctx.textAlign = "left";
+    ctx.fillText(name, 12, y + 15);
+    ctx.fillStyle = "#ff8c1a";
+    ctx.beginPath(); ctx.roundRect(12 + nameW + 6, y + 3, valW, 16, 4); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+    ctx.fillText(val, 12 + nameW + 6 + valW / 2, y + 15);
+    y += 27;
+  }
+}
 
-// Does a circle touch a rectangle [x, y, w, h]?
-function circleHitsRect(cx, cy, r, [x, y, w, h]) {
-  const nx = clamp(cx, x, x + w), ny = clamp(cy, y, y + h);
-  return dist(cx, cy, nx, ny) < r;
+// A Scratch-style speech bubble above-right of a sprite whose top is at (x, top).
+function bubble(ctx, text, x, top) {
+  ctx.font = font(14, false);
+  const words = text.split(" "), lines = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? line + " " + w : w;
+    if (ctx.measureText(test).width > 150 && line) { lines.push(line); line = w; } else line = test;
+  }
+  lines.push(line);
+  const w = Math.max(50, ...lines.map((l) => ctx.measureText(l).width)) + 20;
+  const h = lines.length * 18 + 14;
+  let bx = toScreenX(x) + 4, by = toScreenY(top) - h - 14;
+  bx = clamp(bx, 2, W - w - 2); by = clamp(by, 2, H - h - 16);
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(bx, by, w, h, 14); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx + 14, by + h - 1); ctx.lineTo(bx + 8, by + h + 12); ctx.lineTo(bx + 28, by + h - 1);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(bx + 13, by + h - 3, 16, 4);
+  ctx.fillStyle = "#575e75"; ctx.textAlign = "left";
+  lines.forEach((l, i) => ctx.fillText(l, bx + 10, by + 22 + i * 18));
+}
+
+function drawBubble(ctx, s, who, x, top) {
+  const b = (s.bubbles || {})[who];
+  if (b) bubble(ctx, b.text, x, top);
 }
 
 // ---------- The games ----------
 
 const demos = {
+  /* PONG
+     Paddle: go to x:0 y:-150, forever: set x to (mouse x)
+     Ball:   go to x:0 y:0, point in direction (pick random 150 to 210)
+             forever: move 8 steps, if on edge bounce,
+               if touching Paddle: point in direction (180 - direction), move 10 steps, change score by 1
+               if touching color red: say "Game over!" for 1 second, stop all */
   "Pong": {
-    help: "Move the paddle with your finger, the mouse, or the ← → keys.",
-    start() { return { px: 240, bx: 240, by: 120, vx: rand(-3, 3), vy: 4, score: 0 }; },
+    help: "Move the paddle with your finger or the mouse.",
+    start() { return { paddle: { x: 0, y: -150 }, ball: { x: 0, y: 0, dir: pickRandom(150, 210) }, score: 0 }; },
     update(s) {
-      if (input.moved) s.px = input.x;
-      if (left()) s.px -= 8;
-      if (right()) s.px += 8;
-      s.px = clamp(s.px, 55, W - 55);
-      s.bx += s.vx; s.by += s.vy;
-      if (s.bx < 12 || s.bx > W - 12) s.vx *= -1;
-      if (s.by < 12) s.vy = Math.abs(s.vy);
-      if (s.vy > 0 && s.by > 314 && s.by < 336 && Math.abs(s.bx - s.px) < 62) {
-        s.vy = -Math.abs(s.vy) * 1.04;          // a little faster every hit
-        s.vx += (s.bx - s.px) / 18;
+      s.paddle.x = mouseX(); fence(s.paddle, 55, 9);
+      const b = s.ball;
+      move(b, 8);
+      bounceOnEdge(b, 12, 12);
+      if (boxesTouch(box(b, 10, 10), box(s.paddle, 54, 8))) {
+        b.dir = wrapDir(180 - b.dir);
+        move(b, 10);
         s.score++;
       }
-      if (s.by > 346) s.over = "Game over! Score: " + s.score;
+      if (b.y - 10 < -168) sayThenStop(s, "ball", "Game over!", 1);   // the red line
     },
     draw(ctx, s) {
       backdrop(ctx, "Pong", "Pong Court");
-      drawPicture(ctx, "Pong", "Paddle", s.px, 330, 110, 18);
-      drawPicture(ctx, "Pong", "Ball", s.bx, s.by, 24, 24);
-      label(ctx, "Score: " + s.score, 14, 30);
+      sprite(ctx, "Pong", "Paddle", s.paddle.x, s.paddle.y, 110, 18);
+      sprite(ctx, "Pong", "Ball", s.ball.x, s.ball.y, 24, 24);
+      drawBubble(ctx, s, "ball", s.ball.x, s.ball.y + 12);
+      monitors(ctx, [["score", s.score]]);
     },
   },
 
+  /* FLAPPY FLYER
+     Bird:  go to x:-100 y:0, set speed to 0
+            forever: change speed by -1, change y by speed, if touching Pipe or edge: stop all
+            when space key pressed: set speed to 10
+            forever: wait until mouse down, set speed to 10, wait until not mouse down
+     Pipe:  set score to 0, hide, forever: create clone, wait 2 seconds
+            clone: go to x:240 y:(pick random -100 to 100), show,
+                   repeat until x < -230: change x by -4; change score by 1, delete clone */
   "Flappy Flyer": {
     help: "Tap, click or press Space to flap. Fly through the gaps!",
-    start() { return { y: 170, vy: 0, pipes: [], t: 0, score: 0 }; },
+    start() { return { bird: { x: -100, y: 0 }, speed: 0, pipes: [], wait: 0, score: 0, held: false }; },
+    pipeHit(bird, p) {
+      const b = box(bird, 20, 16);
+      // The solid parts of a pipe: top and bottom pipe, plus their wider caps by the gap.
+      const parts = [
+        { x: p.x, y: p.y + 225, hw: 32, hh: 155 }, { x: p.x, y: p.y - 225, hw: 32, hh: 155 },
+        { x: p.x, y: p.y + 87, hw: 40, hh: 17 }, { x: p.x, y: p.y - 87, hw: 40, hh: 17 },
+      ];
+      return parts.some((part) => boxesTouch(b, part));
+    },
     update(s) {
-      if (input.tapped || input.pressed === " ") s.vy = -7.5;
-      s.vy += 0.45; s.y += s.vy;
-      if (s.t++ % 95 === 0) s.pipes.push({ x: W + 40, gap: rand(110, 250), passed: false });
+      if (input.pressed === " ") s.speed = 10;
+      if (!s.held && mouseDown()) { s.speed = 10; s.held = true; }
+      else if (s.held && !mouseDown()) s.held = false;
+      // Pipes
+      if (--s.wait <= 0) { s.pipes.push({ x: 240, y: pickRandom(-100, 100) }); s.wait = seconds(2); }
       for (const p of s.pipes) {
-        p.x -= 3;
-        if (!p.passed && p.x < 120) { p.passed = true; s.score++; }
-        const hit = Math.abs(p.x - 120) < 32 + 14 && Math.abs(s.y - p.gap) > 70 - 14;
-        if (hit) s.over = "Crash! Score: " + s.score;
+        if (p.x < -230) { p.gone = true; s.score++; } else p.x -= 4;
       }
-      s.pipes = s.pipes.filter((p) => p.x > -60);
-      if (s.y > H - 10 || s.y < 0) s.over = "Crash! Score: " + s.score;
+      s.pipes = s.pipes.filter((p) => !p.gone);
+      // Bird
+      s.speed -= 1;
+      s.bird.y += s.speed;
+      fence(s.bird, 28, 22);
+      const touchingEdge = s.bird.y + 22 >= 180 || s.bird.y - 22 <= -180;
+      if (touchingEdge || s.pipes.some((p) => this.pipeHit(s.bird, p))) s.over = "Game over! Score: " + s.score;
     },
     draw(ctx, s) {
       backdrop(ctx, "Flappy Flyer", "Sky");
-      for (const p of s.pipes) drawPicture(ctx, "Flappy Flyer", "Pipe", p.x, p.gap, 84, 760);
-      drawPicture(ctx, "Flappy Flyer", "Bird", 120, s.y, 56, 44, clamp(s.vy / 15, -0.5, 0.8));
-      label(ctx, "Score: " + s.score, 14, 30);
+      for (const p of s.pipes) sprite(ctx, "Flappy Flyer", "Pipe", p.x, p.y, 84, 760);
+      sprite(ctx, "Flappy Flyer", "Bird", s.bird.x, s.bird.y, 56, 44);
+      monitors(ctx, [["score", s.score]]);
     },
   },
 
+  /* DONUT CLICKER
+     Donut:   set donuts to 0, set per click to 1, wait until donuts > 99, say "You win! 🎉" for 3 seconds
+              when this sprite clicked: change donuts by (per click), start sound,
+                set size to 90%, wait 0.1 seconds, set size to 100%
+     Upgrade: when this sprite clicked: if donuts > 9: change donuts by -10, change per click by 1
+              else say "You need 10 donuts!" for 1 second */
   "Donut Clicker": {
-    help: "Tap the donut! Tap UPGRADE (10 donuts) to earn more per tap. Get 100 to win.",
-    start() { return { donuts: 0, perClick: 1, squish: 0, msg: "", msgT: 0 }; },
+    help: "Tap the donut! Tap UPGRADE when you have 10 donuts. Get 100 to win.",
+    start() { return { donuts: 0, perClick: 1, size: 100, shrink: 0, won: false, donut: { x: 0, y: 0 }, upgrade: { x: 0, y: -140 } }; },
     update(s) {
-      if (s.squish > 0) s.squish--;
-      if (s.msgT > 0) s.msgT--;
-      if (!input.tapped) return;
-      if (dist(input.x, input.y, 240, 160) < 75) {
-        s.donuts += s.perClick;
-        s.squish = 6;
-      } else if (Math.abs(input.x - 240) < 75 && Math.abs(input.y - 318) < 28) {
-        if (s.donuts >= 10) { s.donuts -= 10; s.perClick++; s.msg = "Each tap now gives " + s.perClick + "!"; }
-        else s.msg = "You need 10 donuts!";
-        s.msgT = 70;
+      tickBubbles(s);
+      if (s.shrink > 0 && --s.shrink === 0) s.size = 100;
+      if (input.tapped) {
+        const m = { x: mouseX(), y: mouseY(), hw: 0, hh: 0 };
+        if (boxesTouch(m, box(s.upgrade, 73, 26))) {           // Upgrade is in front
+          if (s.donuts > 9) { s.donuts -= 10; s.perClick += 1; }
+          else say(s, "upgrade", "You need 10 donuts!", 1);
+        } else if (Math.hypot(m.x, m.y) < 74 * s.size / 100) {
+          s.donuts += s.perClick;
+          s.size = 90; s.shrink = seconds(0.1);
+        }
       }
-      if (s.donuts >= 100) s.over = "You win! 🎉";
+      if (!s.won && s.donuts > 99) { s.won = true; say(s, "donut", "You win! 🎉", 3); }
     },
     draw(ctx, s) {
       backdrop(ctx, "Donut Clicker", "Bakery");
-      const size = s.squish ? 140 : 156;
-      drawPicture(ctx, "Donut Clicker", "Donut", 240, 160, size, size);
-      drawPicture(ctx, "Donut Clicker", "Upgrade", 240, 318, 150, 56);
-      label(ctx, "Donuts: " + s.donuts, 14, 30, 22, "#ff5fa2");
-      label(ctx, "Per tap: " + s.perClick, 14, 58, 18);
-      if (s.msgT) label(ctx, s.msg, 240, 262, 20, "#ffffff", "center");
+      const d = 160 * s.size / 100;
+      sprite(ctx, "Donut Clicker", "Donut", 0, 0, d, d);
+      sprite(ctx, "Donut Clicker", "Upgrade", s.upgrade.x, s.upgrade.y, 150, 56);
+      drawBubble(ctx, s, "donut", 30, 75);
+      drawBubble(ctx, s, "upgrade", 40, -112);
+      monitors(ctx, [["donuts", s.donuts], ["per click", s.perClick]]);
     },
   },
 
+  /* MAZE  (Player at 40% size, rotation style "don't rotate")
+     go to x:-200 y:150, reset timer, forever:
+       if key right: change x by 3, if touching blue: change x by -3   (same for left, up, down)
+       if mouse down: point towards mouse-pointer, move 3 steps, if touching blue: move -3 steps
+       if touching Goal: say (join "Your time: " (round timer)) for 3 seconds, stop all */
   "Maze": {
-    help: "Use the arrow keys, or hold your finger where you want to go. Don't touch the walls!",
+    help: "Use the arrow keys, or hold your finger where you want to go. Walls stop you!",
     walls: [[0, 0, 480, 10], [0, 350, 480, 10], [0, 0, 10, 360], [470, 0, 10, 360],
       [95, 0, 10, 270], [195, 90, 10, 270], [295, 0, 10, 270], [395, 90, 10, 270],
       [105, 175, 50, 10], [345, 175, 50, 10], [10, 175, 40, 10], [245, 175, 50, 10]],
-    start() { return { x: 40, y: 30, t: 0 }; },
+    touchingBlue(p) {
+      const cx = toScreenX(p.x), cy = toScreenY(p.y);
+      return this.walls.some(([x, y, w, h]) => Math.hypot(cx - clamp(cx, x, x + w), cy - clamp(cy, y, y + h)) < 7);
+    },
+    start() { return { p: { x: -200, y: 150, dir: 90 }, goal: { x: 200, y: -140 }, frames: 0 }; },
     update(s) {
-      let dx = 0, dy = 0;
-      if (left()) dx -= 2.5;
-      if (right()) dx += 2.5;
-      if (up()) dy -= 2.5;
-      if (downKey()) dy += 2.5;
-      if (input.down) {
-        const d = dist(input.x, input.y, s.x, s.y);
-        if (d > 4) { dx = (input.x - s.x) / d * 2.5; dy = (input.y - s.y) / d * 2.5; }
+      s.frames++;
+      const p = s.p;
+      if (key("ArrowRight")) { p.x += 3; if (this.touchingBlue(p)) p.x -= 3; }
+      if (key("ArrowLeft")) { p.x -= 3; if (this.touchingBlue(p)) p.x += 3; }
+      if (key("ArrowUp")) { p.y += 3; if (this.touchingBlue(p)) p.y -= 3; }
+      if (key("ArrowDown")) { p.y -= 3; if (this.touchingBlue(p)) p.y += 3; }
+      if (mouseDown()) {
+        pointTowardsMouse(p);
+        move(p, 3);
+        if (this.touchingBlue(p)) move(p, -3);
       }
-      // Move one direction at a time, and step back if we hit a wall.
-      s.x += dx; if (this.walls.some((w) => circleHitsRect(s.x, s.y, 8, w))) s.x -= dx;
-      s.y += dy; if (this.walls.some((w) => circleHitsRect(s.x, s.y, 8, w))) s.y -= dy;
-      s.t++;
-      if (dist(s.x, s.y, 440, 322) < 20) s.over = "You escaped in " + Math.round(s.t / 60) + " seconds! 🎉";
+      if (boxesTouch(box(p, 7, 7), box(s.goal, 18, 18))) {
+        sayThenStop(s, "player", "Your time: " + Math.round(s.frames / FPS), 3);
+      }
     },
     draw(ctx, s) {
       backdrop(ctx, "Maze", "Maze");
-      drawPicture(ctx, "Maze", "Goal", 440, 322, 30, 30);
-      drawPicture(ctx, "Maze", "Player", s.x, s.y, 18, 18);
-      label(ctx, "Time: " + Math.round(s.t / 60), W - 120, 36, 18, "#2d2a4a");
+      sprite(ctx, "Maze", "Goal", s.goal.x, s.goal.y, 50, 50);
+      sprite(ctx, "Maze", "Player", s.p.x, s.p.y, 16, 16);
+      drawBubble(ctx, s, "player", s.p.x, s.p.y + 8);
     },
   },
 
+  /* PLATFORMER
+     Buttons (Left/Right/Jump): forever: if mouse down and touching mouse-pointer: set var to 1, else 0
+     Player: rotation style left-right, go to x:-180 y:0, set y speed to 0, forever:
+       change y speed by -1, change y by y speed
+       if touching green: change y by (0 - y speed), set y speed to 0,
+         if key up or jump = 1: set y speed to 12
+       if key right or right = 1: point in direction 90, change x by 5
+       if key left or left = 1: point in direction -90, change x by -5
+       if y position < -170: go to x:-180 y:0, set y speed to 0
+     Coin: show, wait until touching Player, change coins by 1, start sound, hide
+     Flag: wait until touching Player, say (join "You win with " coins " coins!") for 2 seconds, stop all */
   "Platformer": {
-    help: "← → to run and ↑ or Space to jump, or use the round buttons. Grab the coin and reach the flag!",
-    ground: [[0, 300, 200, 60], [260, 300, 220, 60], [110, 240, 80, 14], [280, 236, 90, 14], [390, 180, 90, 14]],
-    buttons: { left: [40, 326], right: [108, 326], jump: [440, 326] },
-    start() { return { x: 60, y: 200, vy: 0, onGround: false, face: 1, coin: true, coins: 0 }; },
-    pressed(name) {
-      if (!input.down) return false;
-      const [bx, by] = this.buttons[name];
-      return dist(input.x, input.y, bx, by) < 32;
+    help: "← → to run and ↑ to jump, or use the round buttons. Grab the coin and reach the flag!",
+    // Only the green parts of the backdrop (the brown dirt isn't green).
+    green: [[0, 300, 200, 18], [260, 300, 220, 18], [110, 240, 80, 14], [280, 236, 90, 14], [390, 180, 90, 14]],
+    buttons: { left: { x: -200, y: -150 }, right: { x: -130, y: -150 }, jump: { x: 200, y: -150 } },
+    touchingGreen(p) {
+      const l = toScreenX(p.x) - 12, r = toScreenX(p.x) + 12, t = toScreenY(p.y) - 22, b = toScreenY(p.y) + 24;
+      return this.green.some(([x, y, w, h]) => l < x + w && r > x && t < y + h && b > y);
+    },
+    start() {
+      return { p: { x: -180, y: 0, dir: 90 }, ys: 0, coins: 0, coin: { x: -10, y: -25, shown: true }, flag: { x: 200, y: 35 } };
     },
     update(s) {
-      const w = 24, h = 34;
-      let dx = 0;
-      if (left() || this.pressed("left")) { dx = -3.5; s.face = -1; }
-      if (right() || this.pressed("right")) { dx = 3.5; s.face = 1; }
-      s.x = clamp(s.x + dx, w / 2, W - w / 2);
-      // Walking into the side of a platform pushes you back.
-      for (const [rx, ry, rw, rh] of this.ground) {
-        if (s.y > ry && s.y - h < ry + rh && Math.abs(s.x - (rx + rw / 2)) < rw / 2 + w / 2) s.x -= dx;
+      tickBubbles(s);
+      const on = (b) => mouseDown() && Math.hypot(mouseX() - b.x, mouseY() - b.y) < 32 ? 1 : 0;
+      const leftVar = on(this.buttons.left), rightVar = on(this.buttons.right), jumpVar = on(this.buttons.jump);
+      const p = s.p;
+      s.ys -= 1;
+      p.y += s.ys; fence(p, 18, 24);
+      if (this.touchingGreen(p)) {
+        p.y -= s.ys;
+        s.ys = 0;
+        if (key("ArrowUp") || jumpVar === 1) s.ys = 12;
       }
-      // Gravity, and landing on top of the green ground.
-      const before = s.y;
-      s.vy += 0.6; s.y += s.vy; s.onGround = false;
-      for (const [rx, ry, rw] of this.ground) {
-        const over = s.x + w / 2 > rx && s.x - w / 2 < rx + rw;
-        if (over && s.vy >= 0 && before <= ry && s.y >= ry) { s.y = ry; s.vy = 0; s.onGround = true; }
+      if (key("ArrowRight") || rightVar === 1) { p.dir = 90; p.x += 5; }
+      if (key("ArrowLeft") || leftVar === 1) { p.dir = -90; p.x -= 5; }
+      fence(p, 18, 24);
+      if (p.y < -170) { p.x = -180; p.y = 0; s.ys = 0; }
+      const me = box(p, 12, 23);
+      if (s.coin.shown && boxesTouch(me, box(s.coin, 13, 13))) { s.coins += 1; s.coin.shown = false; }
+      if (boxesTouch(me, box(s.flag, 16, 33))) {
+        sayThenStop(s, "flag", "You win with " + s.coins + " coins!", 2);
       }
-      if (s.onGround && (up() || space() || this.pressed("jump"))) s.vy = -11;
-      if (s.y > H + 40) { s.x = 60; s.y = 200; s.vy = 0; }          // fell off: back to the start
-      if (s.coin && dist(s.x, s.y - h / 2, 230, 205) < 24) { s.coin = false; s.coins++; }
-      if (dist(s.x, s.y - h / 2, 440, 148) < 30) s.over = "You win with " + s.coins + " coin" + (s.coins === 1 ? "" : "s") + "! 🎉";
     },
     draw(ctx, s) {
       backdrop(ctx, "Platformer", "Level 1");
-      if (s.coin) drawPicture(ctx, "Platformer", "Coin", 230, 205, 26, 26);
-      drawPicture(ctx, "Platformer", "Flag", 440, 145, 36, 64);
-      ctx.save();
-      ctx.translate(s.x, s.y - 18);
-      ctx.scale(s.face, 1);                        // face left or right
-      drawPicture(ctx, "Platformer", "Player", 0, 0, 27, 36);
-      ctx.restore();
-      ctx.globalAlpha = 0.75;
-      drawPicture(ctx, "Platformer", "Left button", ...this.buttons.left, 54, 54);
-      drawPicture(ctx, "Platformer", "Right button", ...this.buttons.right, 54, 54);
-      drawPicture(ctx, "Platformer", "Jump button", ...this.buttons.jump, 54, 54);
-      ctx.globalAlpha = 1;
-      label(ctx, "Coins: " + s.coins, 14, 30, 20, "#2d2a4a");
+      if (s.coin.shown) sprite(ctx, "Platformer", "Coin", s.coin.x, s.coin.y, 30, 30);
+      sprite(ctx, "Platformer", "Flag", s.flag.x, s.flag.y, 40, 70);
+      sprite(ctx, "Platformer", "Player", s.p.x, s.p.y, 36, 48, 90, s.p.dir < 0);
+      sprite(ctx, "Platformer", "Left button", this.buttons.left.x, this.buttons.left.y, 70, 70);
+      sprite(ctx, "Platformer", "Right button", this.buttons.right.x, this.buttons.right.y, 70, 70);
+      sprite(ctx, "Platformer", "Jump button", this.buttons.jump.x, this.buttons.jump.y, 70, 70);
+      drawBubble(ctx, s, "flag", s.flag.x, s.flag.y + 35);
+      monitors(ctx, [["coins", s.coins]]);
     },
   },
 
+  /* CATCH THE FRUIT
+     Basket: go to x:0 y:-140, set score to 0, set lives to 3, forever:
+               if key right: change x by 8; if key left: change x by -8; if mouse down: set x to mouse x
+             wait until lives < 1, say (join "Game over! Score: " score) for 2 seconds, stop all
+     Apple:  forever: go to x:(pick random -220 to 220) y:180
+               repeat until touching Basket or y < -170: change y by (-5 - score / 5)
+               if touching Basket: change score by 1, start sound, else change lives by -1 */
   "Catch the Fruit": {
-    help: "Move the basket with your finger, the mouse, or the ← → keys. Don't miss 3 apples!",
-    start() { return { bx: 240, ax: rand(30, 450), ay: -20, score: 0, lives: 3 }; },
+    help: "Use ← → or slide your finger to move the basket. Don't miss 3 apples!",
+    start() { return { basket: { x: 0, y: -140 }, apple: { x: pickRandom(-220, 220), y: 180 }, score: 0, lives: 3 }; },
     update(s) {
-      if (input.moved) s.bx = input.x;
-      if (left()) s.bx -= 8;
-      if (right()) s.bx += 8;
-      s.bx = clamp(s.bx, 50, W - 50);
-      s.ay += 4 + s.score / 5;                      // faster as your score goes up
-      const reset = () => { s.ax = rand(30, 450); s.ay = -20; };
-      if (s.ay > 296 && s.ay < 330 && Math.abs(s.ax - s.bx) < 50) { s.score++; reset(); }
-      else if (s.ay > H + 20) { s.lives--; reset(); }
-      if (s.lives <= 0) s.over = "Game over! Score: " + s.score;
+      const b = s.basket, a = s.apple;
+      if (key("ArrowRight")) b.x += 8;
+      if (key("ArrowLeft")) b.x -= 8;
+      if (mouseDown()) b.x = mouseX();
+      fence(b, 55, 30);
+      const touching = boxesTouch(box(a, 16, 18), box(b, 50, 24));
+      if (touching || a.y < -170) {
+        if (touching) s.score += 1; else s.lives -= 1;
+        a.x = pickRandom(-220, 220); a.y = 180;
+      } else {
+        a.y += -5 - s.score / 5;
+        fence(a, 20, 22);
+      }
+      if (s.lives < 1) sayThenStop(s, "basket", "Game over! Score: " + s.score, 2);
     },
     draw(ctx, s) {
       backdrop(ctx, "Catch the Fruit", "Orchard");
-      drawPicture(ctx, "Catch the Fruit", "Apple", s.ax, s.ay, 36, 40);
-      drawPicture(ctx, "Catch the Fruit", "Basket", s.bx, 320, 110, 60);
-      label(ctx, "Score: " + s.score, 14, 30, 22, "#e8455d");
-      label(ctx, "❤".repeat(s.lives), W - 14, 30, 22, "#e8455d", "right");
+      sprite(ctx, "Catch the Fruit", "Apple", s.apple.x, s.apple.y, 40, 44);
+      sprite(ctx, "Catch the Fruit", "Basket", s.basket.x, s.basket.y, 110, 60);
+      drawBubble(ctx, s, "basket", s.basket.x, s.basket.y + 30);
+      monitors(ctx, [["score", s.score], ["lives", s.lives]]);
     },
   },
 
+  /* WHACK-A-MOLE  (3 moles, from the "duplicate" step)
+     Each mole: set score to 0, hide, forever:
+       go to x:(pick random -180 to 180) y:(pick random -120 to 100), show,
+       wait (1 - score / 50) seconds, hide, wait (pick random 0.5 to 1.5) seconds
+     when this sprite clicked: change score by 1, start sound, hide
+     Stage: switch backdrop to Grass, reset timer, wait until timer > 30,
+            switch backdrop to Game Over, stop all */
   "Whack-a-Mole": {
-    help: "Tap or click the mole before it hides! You have 30 seconds.",
-    holes: [[100, 110], [240, 110], [380, 110], [100, 250], [240, 250], [380, 250]],
-    start() { return { hole: -1, wait: 40, show: 0, score: 0, t: 30 * 60, bonk: 0 }; },
+    help: "Tap or click the moles before they hide! You have 30 seconds.",
+    start() {
+      const moles = [0, 1, 2].map(() => ({ x: 0, y: 0, shown: false, phase: "next", t: 0 }));
+      return { moles, score: 0, frames: 0 };
+    },
     update(s) {
-      if (--s.t <= 0) { s.over = "Time's up! You whacked " + s.score + " moles."; return; }
-      if (s.bonk > 0) s.bonk--;
-      if (s.hole < 0) {
-        if (--s.wait <= 0) { s.hole = Math.floor(rand(0, 6)); s.show = Math.max(30, 70 - s.score * 2); }
-      } else {
-        const [hx, hy] = this.holes[s.hole];
-        if (input.tapped && dist(input.x, input.y, hx, hy - 25) < 42) {
-          s.score++; s.bonk = 12; s.bonkAt = [hx, hy];
-          s.hole = -1; s.wait = rand(15, 45);
-        } else if (--s.show <= 0) { s.hole = -1; s.wait = rand(15, 45); }
+      s.frames++;
+      for (const m of s.moles) {
+        if (m.phase === "next") {
+          m.x = pickRandom(-180, 180); m.y = pickRandom(-120, 100); m.shown = true;
+          m.phase = "up"; m.t = Math.max(0, seconds(1 - s.score / 50));
+        } else if (--m.t <= 0) {
+          if (m.phase === "up") { m.shown = false; m.phase = "down"; m.t = seconds(pickRandom(0.5, 1.5)); }
+          else m.phase = "next";
+        }
       }
+      if (input.tapped) {
+        // The front mole (the last one drawn) gets the click.
+        for (let i = s.moles.length - 1; i >= 0; i--) {
+          const m = s.moles[i];
+          if (m.shown && boxesTouch({ x: mouseX(), y: mouseY(), hw: 0, hh: 0 }, { x: m.x, y: m.y + 2, hw: 30, hh: 32 })) {
+            s.score += 1; m.shown = false; break;
+          }
+        }
+      }
+      if (s.frames / FPS > 30) { s.gameOver = true; s.over = "Time's up! Score: " + s.score; }
     },
     draw(ctx, s) {
-      backdrop(ctx, "Whack-a-Mole", "Grass");
-      if (s.hole >= 0) {
-        const [hx, hy] = this.holes[s.hole];
-        drawPicture(ctx, "Whack-a-Mole", "Mole", hx, hy - 28, 76, 76);
-      }
-      if (s.bonk) label(ctx, "BONK!", s.bonkAt[0], s.bonkAt[1] - 50, 26, "#ffbf00", "center");
-      label(ctx, "Score: " + s.score, 14, 30);
-      label(ctx, "Time: " + Math.ceil(s.t / 60), W - 14, 30, 22, "#ffffff", "right");
+      backdrop(ctx, "Whack-a-Mole", s.gameOver ? "Game Over" : "Grass");
+      for (const m of s.moles) if (m.shown) sprite(ctx, "Whack-a-Mole", "Mole", m.x, m.y, 80, 80);
+      monitors(ctx, [["score", s.score]]);
     },
   },
 
+  /* QUIZ GAME
+     Host: set score to 0, say "Welcome to my quiz!" for 2 seconds
+           ask "What is 5 + 3?" and wait: if answer = 8: say "Correct!" for 1 second, change score by 1
+                                               else say "Oops! It was 8." for 1 second
+           (same for the green and spider questions)
+           say (join "You got " score " out of 3!") for 3 seconds */
   "Quiz Game": {
-    help: "Tap the right answer, or press 1, 2 or 3. Five questions!",
-    start() { const s = { n: 0, score: 0, feedback: 0 }; this.next(s); return s; },
-    next(s) {
-      s.a = Math.floor(rand(1, 11)); s.b = Math.floor(rand(1, 11));
-      const right = s.a + s.b;
-      const choices = new Set([right]);
-      while (choices.size < 3) choices.add(clamp(right + Math.floor(rand(-4, 5)), 0, 30));
-      s.choices = [...choices].sort(() => Math.random() - 0.5);
+    help: "Type your answer in the box under the game and press Enter or ✓.",
+    script: [
+      { say: "Welcome to my quiz!", secs: 2 },
+      { ask: "What is 5 + 3?", answer: "8", wrong: "Oops! It was 8." },
+      { ask: "What color do you get when you mix blue and yellow?", answer: "green", wrong: "Oops! It was green." },
+      { ask: "How many legs does a spider have?", answer: "8", wrong: "Oops! It was 8." },
+      { final: true },
+    ],
+    // Scratch's "=": numbers compare as numbers, words ignore capital letters.
+    same(a, b) {
+      const na = Number(a), nb = Number(b);
+      if (String(a).trim() !== "" && !isNaN(na) && !isNaN(nb)) return na === nb;
+      return String(a).toLowerCase() === String(b).toLowerCase();
     },
+    start() { return { step: 0, t: 0, score: 0, host: { x: -150, y: -40 }, asking: null }; },
     update(s) {
-      if (s.feedback > 0) {
-        if (--s.feedback === 0) {
-          if (++s.n >= 5) s.over = "You got " + s.score + " out of 5! " + (s.score >= 4 ? "🎉" : "");
-          else this.next(s);
+      tickBubbles(s);
+      if (s.t > 0) { s.t--; return; }
+      const step = this.script[s.step];
+      if (!step) { s.over = "You got " + s.score + " out of 3!"; return; }
+      if (step.say) { say(s, "host", step.say, step.secs); s.t = seconds(step.secs); s.step++; }
+      else if (step.ask) {
+        if (s.asking === null) { s.asking = step.ask; say(s, "host", step.ask, 0); showAsk(true); }
+        else if (s.answer !== undefined) {
+          const right = this.same(s.answer, step.answer);
+          if (right) s.score += 1;
+          say(s, "host", right ? "Correct!" : step.wrong, 1);
+          s.t = seconds(1); s.asking = null; s.answer = undefined; s.step++;
         }
-        return;
-      }
-      let pick = -1;
-      if (["1", "2", "3"].includes(input.pressed)) pick = Number(input.pressed) - 1;
-      if (input.tapped) s.choices.forEach((c, i) => { if (Math.abs(input.x - (110 + i * 130)) < 58 && Math.abs(input.y - 280) < 32) pick = i; });
-      if (pick >= 0) {
-        s.correct = s.choices[pick] === s.a + s.b;
-        if (s.correct) s.score++;
-        s.feedback = 60;
+      } else if (step.final) {
+        say(s, "host", "You got " + s.score + " out of 3!", 3);
+        s.t = seconds(3); s.step++;
       }
     },
     draw(ctx, s) {
       backdrop(ctx, "Quiz Game", "Quiz Show");
-      drawPicture(ctx, "Quiz Game", "Host", 60, 140, 80, 106);
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
-      ctx.beginPath(); ctx.roundRect(120, 70, 330, 90, 16); ctx.fill();
-      label(ctx, `What is ${s.a} + ${s.b}?`, 285, 128, 30, "#3b2a6b", "center");
-      s.choices.forEach((c, i) => {
-        ctx.fillStyle = "#ffbf00";
-        ctx.beginPath(); ctx.roundRect(52 + i * 130, 248, 116, 64, 14); ctx.fill();
-        label(ctx, String(c), 110 + i * 130, 293, 30, "#ffffff", "center");
-      });
-      if (s.feedback) label(ctx, s.correct ? "Correct! ✔" : `Oops! It was ${s.a + s.b}`, 240, 214, 26, s.correct ? "#7CFC8A" : "#ff8fb5", "center");
-      label(ctx, `Question ${s.n + 1} of 5`, 14, 30, 18);
-      label(ctx, "Score: " + s.score, W - 14, 30, 18, "#ffffff", "right");
+      sprite(ctx, "Quiz Game", "Host", s.host.x, s.host.y, 90, 120);
+      drawBubble(ctx, s, "host", s.host.x + 20, s.host.y + 60);
+      monitors(ctx, [["score", s.score]]);
     },
   },
 
+  /* SPACE SHOOTER
+     Ship:     go to x:0 y:-150, set score to 0, forever:
+                 if key right: change x by 7; if key left: change x by -7; if mouse down: set x to mouse x
+               forever: if key space or mouse down: create clone of Laser, wait 0.3 seconds
+               wait until touching Asteroid, say "Boom! 💥" for 1 second, stop all
+     Laser:    clone: go to Ship, show, repeat until y > 170: change y by 10; delete clone
+     Asteroid: hide, forever: create clone, wait 1 second
+               clone: go to x:(pick random -220 to 220) y:180, show,
+                 repeat until y < -170: change y by -3, if touching Laser: change score by 1, delete clone */
   "Space Shooter": {
-    help: "Move with your finger, the mouse, or ← →. Hold your finger down or press Space to fire!",
-    start() { return { x: 240, lasers: [], rocks: [], t: 0, cool: 0, score: 0 }; },
+    help: "Use ← → or slide your finger to fly. Press Space or hold your finger down to fire!",
+    start() { return { ship: { x: 0, y: -150 }, lasers: [], rocks: [], fireWait: 0, rockWait: 0, score: 0 }; },
     update(s) {
-      if (input.moved) s.x = input.x;
-      if (left()) s.x -= 7;
-      if (right()) s.x += 7;
-      s.x = clamp(s.x, 30, W - 30);
-      if (s.cool > 0) s.cool--;
-      if ((input.down || space()) && s.cool === 0) { s.lasers.push({ x: s.x, y: 290 }); s.cool = 16; }
-      if (s.t++ % 50 === 0) s.rocks.push({ x: rand(30, 450), y: -30, spin: rand(-0.05, 0.05), a: 0 });
-      for (const l of s.lasers) l.y -= 10;
+      tickBubbles(s);
+      const ship = s.ship;
+      if (key("ArrowRight")) ship.x += 7;
+      if (key("ArrowLeft")) ship.x -= 7;
+      if (mouseDown()) ship.x = mouseX();
+      fence(ship, 30, 35);
+      if (s.fireWait > 0) s.fireWait--;
+      else if (key(" ") || mouseDown()) { s.lasers.push({ x: ship.x, y: ship.y }); s.fireWait = seconds(0.3); }
+      if (--s.rockWait <= 0) { s.rocks.push({ x: pickRandom(-220, 220), y: 180 }); s.rockWait = seconds(1); }
+      for (const l of s.lasers) { if (l.y > 170) l.gone = true; else l.y += 10; }
       for (const r of s.rocks) {
-        r.y += 2.5 + s.score / 20; r.a += r.spin;
-        for (const l of s.lasers) if (!l.gone && dist(l.x, l.y, r.x, r.y) < 28) { l.gone = r.gone = true; s.score++; }
-        if (!r.gone && dist(r.x, r.y, s.x, 320) < 34) s.over = "Boom! 💥 Score: " + s.score;
+        if (r.y < -170) { r.gone = true; continue; }
+        r.y -= 3;
+        if (s.lasers.some((l) => !l.gone && boxesTouch(box(l, 4, 13), box(r, 24, 22)))) { s.score += 1; r.gone = true; }
       }
-      s.lasers = s.lasers.filter((l) => !l.gone && l.y > -20);
-      s.rocks = s.rocks.filter((r) => !r.gone && r.y < H + 40);
+      s.lasers = s.lasers.filter((l) => !l.gone);
+      s.rocks = s.rocks.filter((r) => !r.gone);
+      if (s.rocks.some((r) => boxesTouch(box(ship, 20, 30), box(r, 24, 22)))) sayThenStop(s, "ship", "Boom! 💥", 1);
     },
     draw(ctx, s) {
       backdrop(ctx, "Space Shooter", "Space");
-      for (const l of s.lasers) drawPicture(ctx, "Space Shooter", "Laser", l.x, l.y, 8, 26);
-      for (const r of s.rocks) drawPicture(ctx, "Space Shooter", "Asteroid", r.x, r.y, 52, 48, r.a);
-      drawPicture(ctx, "Space Shooter", "Ship", s.x, 320, 52, 60);
-      label(ctx, "Score: " + s.score, 14, 30);
+      for (const l of s.lasers) sprite(ctx, "Space Shooter", "Laser", l.x, l.y, 8, 26);
+      for (const r of s.rocks) sprite(ctx, "Space Shooter", "Asteroid", r.x, r.y, 56, 52);
+      sprite(ctx, "Space Shooter", "Ship", s.ship.x, s.ship.y, 60, 70);
+      drawBubble(ctx, s, "ship", s.ship.x, s.ship.y + 35);
+      monitors(ctx, [["score", s.score]]);
     },
   },
 
+  /* CAR RACER
+     Car:    go to x:0 y:-130, point in direction 90, set speed to 0, forever:
+               if key up or mouse down: change speed by 0.5
+               set speed to (speed * 0.95), move (speed) steps
+               if key right: turn right 5 degrees; if key left: turn left 5 degrees
+               if mouse down: point towards mouse-pointer
+               if touching green: set speed to (speed * 0.8)
+     Finish: set laps to 0, forever: wait until touching Car, change laps by 1, wait until not touching Car
+             reset timer, wait until laps = 3,
+             say (join "3 laps in " (round timer) " seconds!") for 3 seconds, stop all */
   "Car Racer": {
-    help: "↑ for gas, ← → to steer. On a phone, hold your finger where you want to drive. Do 3 laps!",
+    help: "↑ for gas, ← → to steer. On a phone, hold your finger where you want to drive. Cross the line 3 times!",
     // The road is the band around this rounded rectangle (see the Race Track backdrop).
-    onRoad(x, y) {
-      const qx = Math.abs(x - 240) - (175 - 115), qy = Math.abs(y - 180) - (125 - 115);
-      const sdf = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 115;
-      return Math.abs(sdf) < 48;
+    onRoad(sx, sy) {
+      const qx = Math.abs(sx - 240) - (175 - 115), qy = Math.abs(sy - 180) - (125 - 115);
+      const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 115;
+      return Math.abs(d) < 48;
     },
-    start() { return { x: 240, y: 305, a: 0, speed: 0, laps: 0, halfway: false, t: 0 }; },
+    // "touching green": any corner of the car off the road.
+    touchingGreen(c) {
+      const r = (c.dir - 90) * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+      return [[-22, -12], [22, -12], [22, 12], [-22, 12]].some(([dx, dy]) =>
+        !this.onRoad(toScreenX(c.x) + dx * cos - dy * sin, toScreenY(c.y) + dx * sin + dy * cos));
+    },
+    start() {
+      return { car: { x: 0, y: -130, dir: 90 }, speed: 0, finish: { x: 60, y: -125 }, laps: 0, onLine: false, frames: 0 };
+    },
     update(s) {
-      s.t++;
-      const gas = up() || input.down;
-      if (gas) s.speed += 0.25;
-      if (left()) s.a -= 0.065;
-      if (right()) s.a += 0.065;
-      if (input.down) {
-        // Turn smoothly toward the finger.
-        let diff = Math.atan2(input.y - s.y, input.x - s.x) - s.a;
-        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        s.a += clamp(diff, -0.07, 0.07);
-      }
-      s.speed *= 0.96;                                   // friction
-      if (!this.onRoad(s.x, s.y)) s.speed *= 0.86;       // grass is slippery
-      const oldX = s.x;
-      s.x = clamp(s.x + Math.cos(s.a) * s.speed, 10, W - 10);
-      s.y = clamp(s.y + Math.sin(s.a) * s.speed, 10, H - 10);
-      if (s.y < 110) s.halfway = true;                    // reached the far side
-      if (s.halfway && oldX < 300 && s.x >= 300 && s.y > 250) {
-        s.laps++; s.halfway = false;
-        if (s.laps >= 3) s.over = "3 laps in " + Math.round(s.t / 60) + " seconds! 🏁";
-      }
+      tickBubbles(s);
+      s.frames++;
+      const c = s.car;
+      if (key("ArrowUp") || mouseDown()) s.speed += 0.5;
+      s.speed *= 0.95;
+      move(c, s.speed); fence(c, 24, 14);
+      if (key("ArrowRight")) c.dir = wrapDir(c.dir + 5);
+      if (key("ArrowLeft")) c.dir = wrapDir(c.dir - 5);
+      if (mouseDown()) pointTowardsMouse(c);
+      if (this.touchingGreen(c)) s.speed *= 0.8;
+      // The finish line counts each time the car drives onto it.
+      const touching = boxesTouch(box(c, 16, 10), box(s.finish, 7, 45));
+      if (!s.onLine && touching) { s.laps += 1; s.onLine = true; }
+      else if (s.onLine && !touching) s.onLine = false;
+      if (s.laps === 3) sayThenStop(s, "finish", "3 laps in " + Math.round(s.frames / FPS) + " seconds!", 3);
     },
     draw(ctx, s) {
       backdrop(ctx, "Car Racer", "Race Track");
-      drawPicture(ctx, "Car Racer", "Finish", 300, 305, 14, 92);
-      drawPicture(ctx, "Car Racer", "Car", s.x, s.y, 40, 24, s.a);
-      label(ctx, "Lap " + Math.min(s.laps + 1, 3) + " of 3", 14, 30);
-      label(ctx, "Time: " + Math.round(s.t / 60), W - 14, 30, 22, "#ffffff", "right");
+      sprite(ctx, "Car Racer", "Finish", s.finish.x, s.finish.y, 16, 90);
+      sprite(ctx, "Car Racer", "Car", s.car.x, s.car.y, 48, 28, s.car.dir);
+      drawBubble(ctx, s, "finish", s.finish.x, s.finish.y + 45);
+      monitors(ctx, [["laps", s.laps]]);
     },
   },
 };
@@ -399,12 +622,16 @@ const demos = {
 
 let demoGame = null, demoState = null, demoFrame = 0, demoLast = 0, demoExtra = 0;
 
+function showAsk(on) {
+  $("demo-ask").hidden = !on;
+  if (on) { $("demo-answer").value = ""; $("demo-answer").focus(); }
+}
+
 function openDemo(game) {
-  const demo = demos[game.name];
-  if (!demo) return;
+  if (!demos[game.name]) return;
   demoGame = game.name;
   $("demo-title").textContent = "🎮 " + game.name;
-  $("demo-help").textContent = demo.help;
+  $("demo-help").textContent = demos[game.name].help;
   $("demo").hidden = false;
   document.body.classList.add("demo-open");
   restartDemo();
@@ -420,25 +647,30 @@ function closeDemo() {
   cancelAnimationFrame(demoFrame);
   demoGame = null;
   input.keys = {};
+  showAsk(false);
 }
 
+// The green flag.
 function restartDemo() {
+  showAsk(false);
+  input.x = W / 2; input.y = H / 2;          // the mouse starts in the middle (0, 0)
   demoState = demos[demoGame].start();
-  input.moved = false;
 }
 
-// Runs 60 game steps a second, however fast the screen refreshes.
+// Runs 30 Scratch frames a second, however fast the screen refreshes.
 function tick(now) {
   if (!demoGame) return;
-  demoExtra += Math.min(now - demoLast, 100);
+  demoExtra += Math.min(now - demoLast, 200);
   demoLast = now;
-  const demo = demos[demoGame];
-  while (demoExtra >= 1000 / 60) {
-    demoExtra -= 1000 / 60;
-    if (demoState.over) {
-      if (input.tapped || input.pressed === " ") restartDemo();
+  const demo = demos[demoGame], s = demoState;
+  while (demoExtra >= 1000 / FPS) {
+    demoExtra -= 1000 / FPS;
+    if (s.over) {
+      if (input.tapped || input.pressed === " ") { restartDemo(); break; }
+    } else if (s.ending > 0) {
+      if (--s.ending === 0) s.over = s.endText;          // "stop all" after the bubble
     } else {
-      demo.update(demoState);
+      demo.update(s);
     }
     input.tapped = false;
     input.pressed = null;
@@ -447,30 +679,33 @@ function tick(now) {
   ctx.clearRect(0, 0, W, H);
   demo.draw(ctx, demoState);
   if (demoState.over) {
-    ctx.fillStyle = "rgba(20, 16, 40, 0.65)";
+    ctx.fillStyle = "rgba(20, 16, 40, 0.6)";
     ctx.fillRect(0, 0, W, H);
-    label(ctx, demoState.over, W / 2, 165, 28, "#ffffff", "center");
-    label(ctx, "Tap or press Space to play again", W / 2, 205, 18, "#ffd977", "center");
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff"; ctx.font = font(26);
+    ctx.fillText(demoState.over, W / 2, 165);
+    ctx.fillStyle = "#ffd977"; ctx.font = font(16);
+    ctx.fillText("Tap or press Space to play again", W / 2, 200);
   }
   demoFrame = requestAnimationFrame(tick);
 }
 
 // ---------- Touch, mouse and keyboard ----------
 
-function toGame(e) {
+function toCanvas(e) {
   const r = $("demo-canvas").getBoundingClientRect();
-  input.x = (e.clientX - r.left) / r.width * W;
-  input.y = (e.clientY - r.top) / r.height * H;
+  input.x = clamp((e.clientX - r.left) / r.width * W, 0, W);
+  input.y = clamp((e.clientY - r.top) / r.height * H, 0, H);
 }
 
 const canvas = $("demo-canvas");
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
-  toGame(e);
-  input.down = true; input.tapped = true; input.moved = true;
+  toCanvas(e);
+  input.down = true; input.tapped = true;
 });
-canvas.addEventListener("pointermove", (e) => { toGame(e); input.moved = true; });
+canvas.addEventListener("pointermove", toCanvas);
 const lift = () => { input.down = false; };
 canvas.addEventListener("pointerup", lift);
 canvas.addEventListener("pointercancel", lift);
@@ -478,12 +713,19 @@ canvas.addEventListener("pointercancel", lift);
 window.addEventListener("keydown", (e) => {
   if (!demoGame) return;
   if (e.key === "Escape") { closeDemo(); return; }
+  if (e.target === $("demo-answer")) return;          // typing an answer
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
   if (!input.keys[e.key]) input.pressed = e.key;      // only the moment it's pressed
   input.keys[e.key] = true;
 });
 window.addEventListener("keyup", (e) => { input.keys[e.key] = false; });
 
+$("demo-ask").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!demoState) return;
+  demoState.answer = $("demo-answer").value;
+  showAsk(false);
+});
 $("demo-close").addEventListener("click", closeDemo);
 $("demo-restart").addEventListener("click", restartDemo);
 $("demo").addEventListener("click", (e) => { if (e.target === $("demo")) closeDemo(); });

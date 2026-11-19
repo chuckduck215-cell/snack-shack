@@ -201,6 +201,12 @@ body.demo-open { overflow: hidden; }
 }
 .demo-help { margin: 0; font-weight: 700; line-height: 1.4; }
 #demo-restart { align-self: flex-start; }
+.demo-ask { display: flex; gap: 8px; }
+.demo-ask input {
+  flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; padding: 10px 14px;
+  border-radius: 999px; border: 2px solid var(--blue); background: var(--surface); color: var(--fg);
+}
+.demo-ask button { padding: 10px 18px; border-radius: 999px; }
 
 @media (max-width: 500px) {
   #step-text { font-size: 1.1rem; }

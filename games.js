@@ -534,10 +534,10 @@ hide`,
       },
       {
         sprite: "Flag",
-        text: "Finish the level! When the player touches the flag, say you win and stop the game. Now go play it!",
+        text: "Finish the level! When the player touches the flag, say you win for 2 seconds, then stop the game. Now go play it!",
         code: `when green flag clicked
 wait until <touching (Player v)?>
-say (join [You win with ] (join (coins) [ coins!]))
+say (join [You win with ] (join (coins) [ coins!])) for (2) seconds
 stop [all v]`,
       },
     ],
@@ -747,13 +747,20 @@ end`,
       },
       {
         sprite: "Host",
-        text: "Add more questions. Right-click the 'ask' block and pick 'duplicate', then change the words. Answers can be words too. Scratch doesn't care about capital letters.",
+        text: "Add two more questions under the first one. Right-click the 'ask' block and pick 'duplicate', then change the words. Answers can be words too. Scratch doesn't care about capital letters.",
         code: `ask [What color do you get when you mix blue and yellow?] and wait
 if <(answer) = [green]> then
   say [Correct!] for (1) seconds
   change [score v] by (1)
 else
   say [Oops! It was green.] for (1) seconds
+end
+ask [How many legs does a spider have?] and wait
+if <(answer) = [8]> then
+  say [Correct!] for (1) seconds
+  change [score v] by (1)
+else
+  say [Oops! It was 8.] for (1) seconds
 end`,
       },
       {
@@ -1024,7 +1031,7 @@ end`,
         code: `when green flag clicked
 reset timer
 wait until <(laps) = (3)>
-say (join [3 laps in ] (join (round (timer)) [ seconds!]))
+say (join [3 laps in ] (join (round (timer)) [ seconds!])) for (3) seconds
 stop [all v]`,
       },
     ],
