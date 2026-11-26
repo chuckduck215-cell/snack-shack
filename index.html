@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Subscriber Race</title>
+
+  <!-- iPhone "Add to Home Screen" -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sub Race">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-180.png">
+  <meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Subscriber Race</h1>
+      <p class="status" id="status">Loading…</p>
+    </div>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <div class="banner" id="banner" hidden></div>
+
+    <section class="leader" id="leader" aria-live="polite">
+      <span class="leader-text" id="leaderText">—</span>
+    </section>
+
+    <section class="scores">
+      <article class="score red" id="score-red">
+        <div class="who">
+          <img class="avatar" alt="" id="avatar-red">
+          <div>
+            <div class="team">Team Red</div>
+            <div class="handle" id="handle-red">—</div>
+          </div>
+          <span class="crown" id="crown-red" hidden>👑</span>
+        </div>
+        <div class="points" id="points-red">—</div>
+        <div class="points-label">points</div>
+      </article>
+
+      <div class="tug" aria-hidden="true">
+        <div class="tug-red" id="tug-red"></div>
+        <div class="tug-blue" id="tug-blue"></div>
+      </div>
+
+      <article class="score blue" id="score-blue">
+        <div class="who">
+          <img class="avatar" alt="" id="avatar-blue">
+          <div>
+            <div class="team">Team Blue</div>
+            <div class="handle" id="handle-blue">—</div>
+          </div>
+          <span class="crown" id="crown-blue" hidden>👑</span>
+        </div>
+        <div class="points" id="points-blue">—</div>
+        <div class="points-label">points</div>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Channel stats</h2>
+      <table class="stats">
+        <thead>
+          <tr><th></th><th class="c-red">Red</th><th class="c-blue">Blue</th></tr>
+        </thead>
+        <tbody id="statsBody"></tbody>
+      </table>
+      <p class="fine">Points: view = 1 · like = 5 · comment = 10 · subscriber = 50.<br>
+        Likes &amp; comments are added up across every public video.</p>
+    </section>
+
+    <section class="card">
+      <div class="chart-head">
+        <h2>Points over time</h2>
+        <div class="seg" id="range" role="tablist">
+          <button data-range="3600000">1H</button>
+          <button data-range="86400000" class="on">24H</button>
+          <button data-range="604800000">7D</button>
+          <button data-range="0">All</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="sw red"></i>Team Red</span>
+        <span><i class="sw blue dashed"></i>Team Blue</span>
+      </div>
+      <div class="chart-wrap" id="chartWrap">
+        <svg id="chart" role="img" aria-label="Line chart of each team's points over time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p class="fine" id="chartNote">The chart builds up while the app is open (one point per minute, saved on this phone).</p>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <!-- Settings sheet -->
+  <div class="sheet-bg" id="sheet" hidden>
+    <form class="sheet" id="settingsForm">
+      <h2>Settings</h2>
+      <label>YouTube API key
+        <input id="f-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…">
+      </label>
+      <label>Team Red handle
+        <input id="f-red" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@TeamRedForTheWinYT">
+      </label>
+      <label>Team Blue handle
+        <input id="f-blue" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@CalvinsHandle">
+      </label>
+      <div class="row">
+        <button type="submit" class="btn primary">Save</button>
+        <button type="button" class="btn" id="closeSettings">Cancel</button>
+      </div>
+      <button type="button" class="btn ghost" id="shareSetup">Send setup link to a friend</button>
+      <button type="button" class="btn ghost danger" id="clearHistory">Clear chart history</button>
+      <p class="fine">Your key is saved only on this device. The setup link contains your key — only send it to people you trust.</p>
+    </form>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

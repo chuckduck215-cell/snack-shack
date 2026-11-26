@@ -1,13 +1,18 @@
 # Subscriber Race (Team Red vs Team Blue)
 
-A Claude artifact that shows a YouTube points race between **Team Red** (@TeamRedForTheWinYT) and **Team Blue** (Calvin).
+A YouTube points race between **Team Red** (@TeamRedForTheWinYT) and **Team Blue** (Calvin).
 
 **Points:** view = 1 · like = 5 · comment = 10 · subscriber = 50. Likes and comments are added up across every public video.
 
-## How it works
-- `race.html` is the artifact page. It reads the scores from the artifact's built-in database, `race/latest` and `hist/<YYYY-MM>`, and updates live when new numbers arrive.
-- An hourly Claude scheduled task runs `scripts/fetch_race.py @Red @Blue`, which calls the YouTube Data API v3 and prints JSON. The task then writes that JSON into the artifact's database.
-- The API key is stored as a network secret in the Claude cloud environment for `www.googleapis.com`. It's never written into the page or this repo.
+## The web app (GitHub Pages): updates every 60 seconds
+`index.html`, `style.css` and `app.js` make up the app. It calls the YouTube Data API v3 straight from your phone and refreshes every minute while it's open. You add the API key and Calvin's handle in the app's ⚙️ Settings, and they're saved only on that phone, never in this repo.
+
+Live at: https://chuckduck215-cell.github.io/snack-shack/ (once GitHub Pages is turned on)
+
+On iPhone: open it in Safari, then tap Share → Add to Home Screen. Then open it from the home screen and enter the settings once there, because iOS keeps home-screen apps' data separate from Safari. To set up a friend's phone, use **Send setup link to a friend** in Settings.
+
+## The Claude artifact (optional): updates hourly
+`race.html` is the same race as a Claude artifact. An hourly Claude scheduled task runs `scripts/fetch_race.py @Red @Blue` and saves the numbers into the artifact's database.
 
 ## Quota
-A run costs about 1 unit per channel, plus 2 for every 50 videos. Running hourly uses well under 1% of the free 10,000 daily units.
+The free YouTube API limit is 10,000 units a day. The web app spends about 1 unit per refresh, plus 1 for every 50 videos. It pauses while it's closed, so two phones stay well within the limit.
