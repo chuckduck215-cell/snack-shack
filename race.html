@@ -1,0 +1,256 @@
+<title>Subscriber Race</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a friendly head-to-head between two kids' channels
+   IDEA a stadium scoreboard: two team panels, a tug-of-war bar, a box score
+   PICTURE the two giant point totals with the lead bar between them
+   COLOUR team red #dc2626 / team blue #2563eb on white or near-black, neutral greys
+   TYPE Archivo 900 for figures, Archivo/system for text
+   LAYOUT phone: leader, red panel, bar, blue panel, box score, chart; laptop: panels side by side */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f4f7,#0d0e12);--surface:light-dark(#fff,#18191f);--ink:light-dark(#14161b,#f2f3f5);
+  --ink2:light-dark(#5a5f6a,#9ba1ac);--line:light-dark(#e2e4ea,#2a2c34);
+  --red:light-dark(#dc2626,#e5484d);--blue:light-dark(#2563eb,#3b82f6);
+  --redsoft:light-dark(#fde7e7,#381619);--bluesoft:light-dark(#e4ecfd,#132241)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,-apple-system,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:900}
+h2{font-size:18px;margin:0}
+.status{color:var(--ink2);font-size:14px;white-space:nowrap}
+.status b{color:var(--ink);font-weight:700}
+.leader{display:flex;justify-content:center;margin:4px 0 14px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--surface);font-weight:700;font-size:17px;border:1px solid var(--line)}
+.pill.red{background:var(--red);color:#fff;border-color:transparent}
+.pill.blue{background:var(--blue);color:#fff;border-color:transparent}
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.team{border-radius:22px;padding:16px 18px 14px;border:2px solid transparent;background:var(--surface)}
+.team.red{background:linear-gradient(135deg,var(--redsoft),var(--surface) 72%)}
+.team.blue{background:linear-gradient(135deg,var(--bluesoft),var(--surface) 72%)}
+.team.red.win{border-color:var(--red)}.team.blue.win{border-color:var(--blue)}
+.who{display:flex;align-items:center;gap:10px}
+.badge{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:17px;flex:none}
+.red .badge{background:var(--red)}.blue .badge{background:var(--blue)}
+.tname{font-weight:900;font-size:16px}
+.red .tname{color:var(--red)}.blue .tname{color:var(--blue)}
+.handle{color:var(--ink2);font-size:13px;overflow-wrap:anywhere}
+.tag{margin-left:auto;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;color:#fff}
+.red .tag{background:var(--red)}.blue .tag{background:var(--blue)}
+.pts{font-size:clamp(44px,13vw,76px);font-weight:900;letter-spacing:-.03em;line-height:1.02;margin-top:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ptsl{color:var(--ink2);font-size:13px}
+.tug{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}
+.tug div{transition:flex-grow .8s ease}
+.tug .r{background:var(--red);flex:1}.tug .b{background:var(--blue);flex:1}
+.tugl{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:4px;font-variant-numeric:tabular-nums}
+.mid{align-self:center}
+@media(min-width:760px){.board{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;order:3}}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+@media(min-width:760px){.cards{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.card{background:var(--surface);border-radius:22px;padding:16px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:8px}
+th,td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;color:var(--ink2);font-weight:500}
+thead th{font-size:13px}
+tbody tr:last-child td{border-bottom:0;font-weight:900;font-size:17px}
+td small{display:block;font-size:13px;color:var(--ink2);font-weight:400}
+td.lead{font-weight:700}
+.cr{color:var(--red)}.cb{color:var(--blue)}
+.fine{color:var(--ink2);font-size:13px;margin:10px 0 0}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:2px}
+.seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:13px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;min-height:32px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2);margin:10px 0 2px}
+.sw{display:inline-block;width:18px;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.sw.r{border-color:var(--red)}.sw.b{border-color:var(--blue);border-top-style:dashed}
+.fig{position:relative;height:240px;touch-action:pan-y}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-family:inherit;font-size:13px;fill:var(--ink2);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:4px}
+svg .lbl{fill:var(--ink);font-weight:700}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:10px;padding:7px 10px;font-size:13px;white-space:nowrap;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:5px}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+@media(prefers-reduced-motion:reduce){.tug div{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Subscriber Race</h1>
+    <div class="status" id="status">Connecting…</div>
+  </header>
+  <div class="note" id="note" hidden></div>
+  <div class="leader"><span class="pill" id="pill">Waiting for the first scores</span></div>
+
+  <section class="board">
+    <article class="team red" id="t-red">
+      <div class="who"><span class="badge">R</span><div><div class="tname">Team Red</div><div class="handle" id="h-red">@TeamRedForTheWinYT</div></div><span class="tag" id="tag-red" hidden>Leading</span></div>
+      <div class="pts" id="p-red">–</div><div class="ptsl">points</div>
+    </article>
+    <div class="mid">
+      <div class="tug"><div class="r" id="tug-r"></div><div class="b" id="tug-b"></div></div>
+      <div class="tugl"><span id="sh-r">Red –</span><span id="sh-b">– Blue</span></div>
+    </div>
+    <article class="team blue" id="t-blue">
+      <div class="who"><span class="badge">B</span><div><div class="tname">Team Blue</div><div class="handle" id="h-blue">Calvin</div></div><span class="tag" id="tag-blue" hidden>Leading</span></div>
+      <div class="pts" id="p-blue">–</div><div class="ptsl">points</div>
+    </article>
+  </section>
+
+  <section class="cards">
+    <div class="card">
+      <h2>Box score</h2>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th class="cr">Red</th><th class="cb">Blue</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table></div>
+      <p class="fine">View 1 pt · like 5 · comment 10 · subscriber 50. Likes and comments are totals across every public video. YouTube rounds public subscriber counts.</p>
+    </div>
+    <div class="card">
+      <div class="chead"><h2>Points over time</h2>
+        <div class="seg" id="range"><button data-r="86400000">24H</button><button data-r="604800000" class="on">7D</button><button data-r="2592000000">30D</button><button data-r="0">All</button></div>
+      </div>
+      <div class="legend"><span><i class="sw r"></i>Team Red</span><span><i class="sw b"></i>Team Blue</span></div>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Each team's points over time"></svg><div class="tip" id="tip" hidden></div></div>
+      <p class="fine">One point per hourly update.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const POINTS = {subs: 50, views: 1, likes: 5, comments: 10};
+const TEAMS = ['red', 'blue'];
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+const compact = n => new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: 1}).format(n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let latest = null, hist = [], range = 604800000, geom = null;
+try { const r = Number(localStorage.getItem('race-range')); if (!isNaN(r) && localStorage.getItem('race-range') !== null) range = r; } catch {}
+
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60);
+  return h < 48 ? h + ' hr ago' : Math.floor(h / 24) + ' days ago';
+}
+function setStatus() {
+  if (!latest) return;
+  $('status').innerHTML = 'Updated <b>' + esc(ago(latest.t)) + '</b> · refreshes hourly';
+  const stale = Date.now() - latest.t > 3 * 3600000;
+  if (stale) { $('note').textContent = 'The last update was ' + ago(latest.t) + '. The hourly updater may have stopped; ask Claude to check the scheduled task.'; $('note').hidden = false; }
+}
+
+function render() {
+  if (!latest || !latest.red || !latest.blue) return;
+  const R = latest.red, B = latest.blue;
+  for (const t of TEAMS) {
+    const d = latest[t];
+    $('p-' + t).textContent = fmt(d.points);
+    $('h-' + t).textContent = (d.title ? d.title + ' · ' : '') + (d.handle || '');
+  }
+  const diff = R.points - B.points, w = diff > 0 ? 'red' : diff < 0 ? 'blue' : null;
+  const pill = $('pill');
+  pill.className = 'pill' + (w ? ' ' + w : '');
+  pill.textContent = w ? (w === 'red' ? 'Team Red' : 'Team Blue') + ' is winning by ' + fmt(Math.abs(diff)) + ' points' : "It's a tie";
+  for (const t of TEAMS) { $('t-' + t).classList.toggle('win', w === t); $('tag-' + t).hidden = w !== t; }
+  const tot = R.points + B.points, rs = tot ? R.points / tot : .5;
+  $('tug-r').style.flexGrow = Math.max(rs, .02); $('tug-b').style.flexGrow = Math.max(1 - rs, .02);
+  $('sh-r').textContent = 'Red ' + Math.round(rs * 100) + '%'; $('sh-b').textContent = Math.round((1 - rs) * 100) + '% Blue';
+  const rows = [['Subscribers', 'subs'], ['Views', 'views'], ['Likes', 'likes'], ['Comments', 'comments']];
+  const cell = (t, k) => {
+    const v = Number(latest[t][k]) || 0, o = Number(latest[t === 'red' ? 'blue' : 'red'][k]) || 0;
+    const shown = k === 'subs' && latest[t].hiddenSubs ? 'hidden' : fmt(v);
+    return '<td class="' + (v > o ? 'lead' : '') + '">' + shown + '<small>' + fmt(v * POINTS[k]) + ' pts</small></td>';
+  };
+  $('tb').innerHTML = rows.map(([l, k]) => '<tr><td>' + l + '<small>×' + POINTS[k] + '</small></td>' + cell('red', k) + cell('blue', k) + '</tr>').join('') +
+    '<tr><td>Total</td><td class="cr">' + fmt(R.points) + '</td><td class="cb">' + fmt(B.points) + '</td></tr>';
+  setStatus();
+}
+
+function ticks(min, max, n) {
+  if (min === max) { min -= 1; max += 1; }
+  const s0 = (max - min) / n, mag = 10 ** Math.floor(Math.log10(s0));
+  const s = [1, 2, 2.5, 5, 10].map(m => m * mag).find(x => x >= s0);
+  const out = []; for (let v = Math.floor(min / s) * s; v <= Math.ceil(max / s) * s + s / 2; v += s) out.push(v);
+  return out;
+}
+const tlabel = (t, span) => new Date(t)[span > 2 * 86400000 ? 'toLocaleDateString' : 'toLocaleTimeString']([], span > 2 * 86400000 ? {month: 'short', day: 'numeric'} : {hour: 'numeric', minute: '2-digit'});
+
+function draw() {
+  const s = $('chart'), W = s.clientWidth || 340, H = s.clientHeight || 240;
+  const now = Date.now();
+  const pts = range ? hist.filter(p => p.t >= now - range) : hist;
+  $('tip').hidden = true;
+  if (pts.length < 2) {
+    geom = null;
+    s.innerHTML = '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">' + (hist.length < 2 ? 'The chart starts after the second hourly update' : 'No updates in this time range') + '</text>';
+    return;
+  }
+  const L = 50, Rm = W < 420 ? 44 : 56, T = 10, Bm = 26;
+  const x0 = pts[0].t, x1 = pts[pts.length - 1].t;
+  const vals = pts.flatMap(p => [p.r, p.b]);
+  const tk = ticks(Math.min(...vals), Math.max(...vals), 4), y0 = tk[0], y1 = tk[tk.length - 1];
+  const sx = t => L + (t - x0) / (x1 - x0 || 1) * (W - L - Rm);
+  const sy = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - Bm);
+  let h = '';
+  for (const v of tk) h += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + sy(v) + '" y2="' + sy(v) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (sy(v) + 4) + '" text-anchor="end">' + compact(v) + '</text>';
+  const span = x1 - x0;
+  for (const f of (W < 420 ? [0, 1] : [0, .5, 1])) h += '<text x="' + sx(x0 + span * f) + '" y="' + (H - 6) + '" text-anchor="' + (f === 0 ? 'start' : f === 1 ? 'end' : 'middle') + '">' + tlabel(x0 + span * f, span) + '</text>';
+  for (const [k, c, dash] of [['r', 'var(--red)', ''], ['b', 'var(--blue)', ' stroke-dasharray="6 4"']])
+    h += '<path fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + dash + ' d="' + pts.map((p, i) => (i ? 'L' : 'M') + sx(p.t).toFixed(1) + ',' + sy(p[k]).toFixed(1)).join('') + '"/>';
+  const last = pts[pts.length - 1], ly = {r: sy(last.r), b: sy(last.b)};
+  if (Math.abs(ly.r - ly.b) < 16) { const m = (ly.r + ly.b) / 2, up = last.r >= last.b ? 'r' : 'b'; ly[up] = m - 8; ly[up === 'r' ? 'b' : 'r'] = m + 8; }
+  for (const [k, c, n] of [['r', 'var(--red)', 'Red'], ['b', 'var(--blue)', 'Blue']])
+    h += '<circle cx="' + sx(last.t) + '" cy="' + sy(last[k]) + '" r="4.5" fill="' + c + '" stroke="var(--surface)" stroke-width="2"/><text class="lbl" x="' + (sx(last.t) + 8) + '" y="' + (ly[k] + 4) + '">' + n + '</text>';
+  h += '<line id="cross" y1="' + T + '" y2="' + (H - Bm) + '" stroke="var(--ink2)" visibility="hidden"/><circle id="hr" r="4.5" fill="var(--red)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/><circle id="hb" r="4.5" fill="var(--blue)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>';
+  s.innerHTML = h;
+  geom = {pts, sx, sy, W};
+}
+const ro = new ResizeObserver(draw); ro.observe($('fig'));
+
+function hover(e) {
+  if (!geom) return;
+  const rect = $('chart').getBoundingClientRect(), x = e.clientX - rect.left;
+  let best = geom.pts[0], bd = Infinity;
+  for (const p of geom.pts) { const d = Math.abs(geom.sx(p.t) - x); if (d < bd) { bd = d; best = p; } }
+  const cx = geom.sx(best.t);
+  const c = $('cross'); c.setAttribute('x1', cx); c.setAttribute('x2', cx); c.setAttribute('visibility', 'visible');
+  for (const [id, k] of [['hr', 'r'], ['hb', 'b']]) { const d = $(id); d.setAttribute('cx', cx); d.setAttribute('cy', geom.sy(best[k])); d.setAttribute('visibility', 'visible'); }
+  const tip = $('tip');
+  tip.innerHTML = esc(new Date(best.t).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})) + '<br><i style="background:var(--red)"></i>Red ' + fmt(best.r) + '<br><i style="background:var(--blue)"></i>Blue ' + fmt(best.b);
+  tip.hidden = false;
+  const half = tip.offsetWidth / 2; tip.style.left = Math.min(Math.max(cx, half), rect.width - half) + 'px';
+}
+function unhover() { if (!geom) return; $('tip').hidden = true; for (const id of ['cross', 'hr', 'hb']) $(id)?.setAttribute('visibility', 'hidden'); }
+$('fig').addEventListener('pointermove', hover); $('fig').addEventListener('pointerdown', hover); $('fig').addEventListener('pointerleave', unhover);
+
+for (const b of $('range').querySelectorAll('button')) {
+  b.classList.toggle('on', Number(b.dataset.r) === range);
+  b.onclick = () => { range = Number(b.dataset.r); try { localStorage.setItem('race-range', range); } catch {} for (const o of $('range').querySelectorAll('button')) o.classList.toggle('on', o === b); draw(); };
+}
+
+setInterval(setStatus, 60000);
+draw();
+
+(async () => {
+  const db = await window.claude?.use?.('db');
+  if (!db) { $('status').textContent = 'Open this page on claude.ai to see the scores'; return; }
+  const loadTimer = setTimeout(() => { if (!latest) $('status').textContent = "Can't reach the scores yet…"; }, 10000);
+  db.doc('race/latest').onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(loadTimer);
+    if (!snap.exists) { if (!snap.metadata.fromCache) $('status').textContent = 'Waiting for the first update'; return; }
+    latest = snap.data(); render();
+  }, () => { clearTimeout(loadTimer); $('status').textContent = "Couldn't load the scores"; });
+  db.collection('hist').onSnapshot(q => {
+    hist = q.docs.flatMap(d => (d.data().points || [])).filter(p => p && p.t).sort((a, b) => a.t - b.t);
+    draw();
+  }, () => {});
+})();
+}
+</script>
