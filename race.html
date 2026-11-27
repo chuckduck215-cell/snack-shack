@@ -21,8 +21,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,-appl
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:900}
 h2{font-size:18px;margin:0}
-.status{color:var(--ink2);font-size:14px;white-space:nowrap}
+.status{color:var(--ink2);font-size:14px;text-align:right}
 .status b{color:var(--ink);font-weight:700}
+.hright{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.upd{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;background:var(--ink);color:var(--surface);font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 18px;cursor:pointer}
+.upd:hover{opacity:.9}.upd:active{transform:scale(.97)}.upd:disabled{opacity:.55;cursor:default}
+.upd:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.upd.spin svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .leader{display:flex;justify-content:center;margin:4px 0 14px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--surface);font-weight:700;font-size:17px;border:1px solid var(--line)}
 .pill.red{background:var(--red);color:#fff;border-color:transparent}
@@ -75,13 +81,17 @@ svg .lbl{fill:var(--ink);font-weight:700}
 .tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:10px;padding:7px 10px;font-size:13px;white-space:nowrap;transform:translateX(-50%);font-variant-numeric:tabular-nums}
 .tip i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:5px}
 .note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}
-@media(prefers-reduced-motion:reduce){.tug div{transition:none}}
+@media(prefers-reduced-motion:reduce){.tug div{transition:none}.upd.spin svg{animation:none}}
+@media(max-width:600px){header{align-items:stretch}.hright{width:100%;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px}.status{text-align:left}.upd{flex:none}}
 </style>
 
 <div class="wrap">
   <header>
     <h1>Subscriber Race</h1>
-    <div class="status" id="status">Connecting…</div>
+    <div class="hright">
+      <button class="upd" id="upd" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span id="updl">Update now</span></button>
+      <div class="status" id="status">Connecting…</div>
+    </div>
   </header>
   <div class="note" id="note" hidden></div>
   <div class="leader"><span class="pill" id="pill">Waiting for the first scores</span></div>
@@ -129,7 +139,18 @@ const $ = id => document.getElementById(id);
 const fmt = n => Math.round(Number(n) || 0).toLocaleString('en-US');
 const compact = n => new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: 1}).format(n);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let latest = null, hist = [], range = 604800000, geom = null;
+let latest = null, hist = [], range = 604800000, geom = null, waiting = null;
+function showNote(msg) { $('note').textContent = msg; $('note').hidden = false; }
+function startWaiting() {
+  $('note').hidden = true;
+  $('upd').disabled = true; $('upd').classList.add('spin'); $('updl').textContent = 'Starting…';
+  waiting = setTimeout(() => doneWaiting(null), 6 * 60000);
+}
+function doneWaiting(msg) {
+  clearTimeout(waiting); waiting = null;
+  $('upd').disabled = false; $('upd').classList.remove('spin'); $('updl').textContent = 'Update now';
+  if (msg) { $('status').textContent = msg; setTimeout(setStatus, 8000); } else setStatus();
+}
 try { const r = Number(localStorage.getItem('race-range')); if (!isNaN(r) && localStorage.getItem('race-range') !== null) range = r; } catch {}
 
 function ago(t) {
@@ -245,8 +266,35 @@ draw();
   db.doc('race/latest').onSnapshot(snap => {
     if (!snap.metadata.fromCache) clearTimeout(loadTimer);
     if (!snap.exists) { if (!snap.metadata.fromCache) $('status').textContent = 'Waiting for the first update'; return; }
+    const prevT = latest && latest.t;
     latest = snap.data(); render();
+    if (waiting && latest.t !== prevT) doneWaiting('Fresh numbers are in');
   }, () => { clearTimeout(loadTimer); $('status').textContent = "Couldn't load the scores"; });
+  // "Update now": starts the updater task right away instead of waiting for the hourly run.
+  // It runs on the owner's Claude account, so the button only shows for the owner.
+  const user = await window.claude.use('user');
+  const isOwner = (await user?.isOwner?.()) ?? false;
+  let triggerId = null;
+  db.doc('race/config').onSnapshot(s => { triggerId = s.exists ? s.data().triggerId : null; }, () => {});
+  if (isOwner) $('upd').hidden = false;
+  $('upd').onclick = async () => {
+    if (!triggerId) { showNote('The updater isn\'t set up yet. Finish the API key steps with Claude first, then this button will work.'); return; }
+    const mcp = await window.claude.use('mcp');
+    if (!mcp) { showNote('Updating needs the Claude Code connector, which isn\'t available here. Try opening this page on claude.ai.'); return; }
+    startWaiting();
+    try {
+      await mcp.callTool('Claude Code Remote', 'fire_trigger', {trigger_id: triggerId}, {cache: false});
+      $('updl').textContent = 'Updating…';
+      $('status').textContent = 'Getting new numbers. This takes a minute or two.';
+    } catch (e) {
+      const c = e && e.code;
+      doneWaiting(null);
+      showNote(c === 'not_granted' || c === 'consent_required' ? 'You said no to the Claude Code permission, so the button can\'t start an update. Reload the page to be asked again.'
+        : c === 'server_not_connected' || c === 'needs_reauth' ? 'Updating needs the Claude Code connector. Connect it in claude.ai Settings, then Connectors, and try again.'
+        : c === 'rate_limited' ? 'Too many updates in a row. Wait a few minutes and try again.'
+        : 'The update couldn\'t start (' + (c || 'error') + '). The hourly update will still run.');
+    }
+  };
   db.collection('hist').onSnapshot(q => {
     hist = q.docs.flatMap(d => (d.data().points || [])).filter(p => p && p.t).sort((a, b) => a.t - b.t);
     draw();
