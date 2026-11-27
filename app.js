@@ -6,7 +6,7 @@ const DEFAULTS = {
   blue: '',               // Calvin's handle — set it in Settings (gear icon)
 };
 
-const POINTS = { views: 1, likes: 5, comments: 10, subs: 50 };
+const POINTS = { views: 1, likes: 5, comments: 10, subs: 125 };
 const REFRESH_MS = 60 * 1000;            // refresh numbers every 60 seconds
 const VIDEO_LIST_TTL_MS = 15 * 60 * 1000; // re-check the list of videos every 15 minutes (saves API quota)
 const HISTORY_MAX = 20000;

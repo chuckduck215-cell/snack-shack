@@ -12,7 +12,7 @@ import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 API = "https://www.googleapis.com/youtube/v3/"
 KEY = os.environ.get("YT_API_KEY", "injected-by-proxy")
-POINTS = {"views": 1, "likes": 5, "comments": 10, "subs": 50}
+POINTS = {"views": 1, "likes": 5, "comments": 10, "subs": 125}
 
 
 def yt(path, **params):

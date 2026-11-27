@@ -118,7 +118,7 @@ svg .lbl{fill:var(--ink);font-weight:700}
         <thead><tr><th></th><th class="cr">Red</th><th class="cb">Blue</th></tr></thead>
         <tbody id="tb"></tbody>
       </table></div>
-      <p class="fine">View 1 pt · like 5 · comment 10 · subscriber 50. Likes and comments are totals across every public video. YouTube rounds public subscriber counts.</p>
+      <p class="fine">View 1 pt · like 5 · comment 10 · subscriber 125. Likes and comments are totals across every public video. YouTube rounds public subscriber counts.</p>
     </div>
     <div class="card">
       <div class="chead"><h2>Points over time</h2>
@@ -133,7 +133,7 @@ svg .lbl{fill:var(--ink);font-weight:700}
 
 <script>
 {
-const POINTS = {subs: 50, views: 1, likes: 5, comments: 10};
+const POINTS = {subs: 125, views: 1, likes: 5, comments: 10};
 const TEAMS = ['red', 'blue'];
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(Number(n) || 0).toLocaleString('en-US');
@@ -267,7 +267,10 @@ draw();
     if (!snap.metadata.fromCache) clearTimeout(loadTimer);
     if (!snap.exists) { if (!snap.metadata.fromCache) $('status').textContent = 'Waiting for the first update'; return; }
     const prevT = latest && latest.t;
-    latest = snap.data(); render();
+    const d = snap.data();
+    latest = {...d};
+    for (const t of TEAMS) if (d[t]) latest[t] = {...d[t], points: Object.keys(POINTS).reduce((n, k) => n + (Number(d[t][k]) || 0) * POINTS[k], 0)};
+    render();
     if (waiting && latest.t !== prevT) doneWaiting('Fresh numbers are in');
   }, () => { clearTimeout(loadTimer); $('status').textContent = "Couldn't load the scores"; });
   // "Update now": starts the updater task right away instead of waiting for the hourly run.

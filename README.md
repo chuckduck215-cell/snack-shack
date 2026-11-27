@@ -2,7 +2,7 @@
 
 A YouTube points race between **Team Red** (@TeamRedForTheWinYT) and **Team Blue** (Calvin).
 
-**Points:** view = 1 · like = 5 · comment = 10 · subscriber = 50. Likes and comments are added up across every public video.
+**Points:** view = 1 · like = 5 · comment = 10 · subscriber = 125. Likes and comments are added up across every public video.
 
 ## The web app (GitHub Pages): updates every 60 seconds
 `index.html`, `style.css` and `app.js` make up the app. It calls the YouTube Data API v3 straight from your phone and refreshes every minute while it's open. You add the API key and Calvin's handle in the app's ⚙️ Settings, and they're saved only on that phone, never in this repo.
