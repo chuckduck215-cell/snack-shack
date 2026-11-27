@@ -134,7 +134,7 @@ async function fetchTeams(settings) {
   for (const t of TEAMS) {
     const c = byId[ids[t]];
     if (!c) throw new Error(`Channel ${settings[t]} didn't come back from YouTube.`);
-    const videoIds = await getVideoIds(c.contentDetails.relatedPlaylists.uploads, key);
+    const videoIds = await getVideoIds(c.contentDetails.relatedPlaylists.uploads, key, forceVideos);
     const { likes, comments } = await sumVideoStats(videoIds, key);
     const subs = Number(c.statistics.subscriberCount || 0);
     const views = Number(c.statistics.viewCount || 0);
@@ -162,6 +162,7 @@ let history = store.get('history', []);
 let lastFetch = 0;
 let timer = null;
 let loading = false;
+let forceVideos = false; // true when the Update button is pressed: also re-check for new videos
 let rangeMs = store.get('range', 86400000);
 
 function setStatus(text) { $('status').textContent = text; }
@@ -345,14 +346,17 @@ function friendlyError(e) {
   return e.message;
 }
 
-async function refresh() {
+async function refresh(manual) {
   if (loading) return;
+  forceVideos = !!manual;
   if (!settings.key || !settings.red || !settings.blue) {
     setStatus('Setup needed');
     showBanner(`Tap the ⚙️ button to add your API key${!settings.blue ? ' and Team Blue\'s handle' : ''}.`);
     return;
   }
   loading = true;
+  $('refreshNow').disabled = true;
+  $('refreshNow').classList.add('spin');
   setStatus('Updating…');
   try {
     latest = await fetchTeams(settings);
@@ -374,6 +378,9 @@ async function refresh() {
     setStatus(latest ? 'Showing last saved numbers' : 'Couldn\'t load');
   } finally {
     loading = false;
+    forceVideos = false;
+    $('refreshNow').disabled = false;
+    $('refreshNow').classList.remove('spin');
   }
 }
 
@@ -398,6 +405,8 @@ function openSettings() {
 function closeSettings() { $('sheet').hidden = true; }
 
 $('openSettings').onclick = openSettings;
+// "Update" button: fetch fresh numbers right now and restart the 60-second timer
+$('refreshNow').onclick = () => { refresh(true).then(startLoop); };
 $('closeSettings').onclick = closeSettings;
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSettings(); });
 $('settingsForm').onsubmit = e => {

@@ -47,6 +47,16 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px 32px; }
 h1 { font-size: 24px; margin: 0; letter-spacing: -.02em; }
 h2 { font-size: 17px; margin: 0 0 10px; }
 .status { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; }
+.top-btns { display: flex; gap: 8px; align-items: center; }
+.refresh-btn {
+  border: 0; background: var(--ink); color: var(--surface); font: inherit; font-weight: 700; font-size: 15px;
+  height: 40px; padding: 0 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px;
+}
+.refresh-btn:active { transform: scale(.96); }
+.refresh-btn:disabled { opacity: .6; }
+.refresh-btn.spin svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .refresh-btn.spin svg { animation: none; } }
 .icon-btn {
   border: 0; background: var(--surface); color: var(--ink);
   width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center;
