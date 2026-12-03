@@ -185,16 +185,22 @@ function load() {
 
 let state = load();
 let storageWarned = false;
+/** True when running as a claude.ai artifact (data then syncs to the viewer's account). */
+const IN_CLAUDE = typeof window.claude?.use === 'function';
 
-function save() {
+function saveLocal() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   } catch (e) {
-    if (!storageWarned) {
+    if (!storageWarned && !IN_CLAUDE) {
       storageWarned = true;
       toast('⚠️ Could not save on this device. Try exporting a backup in Settings.');
     }
   }
+}
+function save() {
+  saveLocal();
+  syncQueue();
 }
 const S = () => state.settings;
 
@@ -303,16 +309,21 @@ function render() {
 
 function applyAppearance() {
   const root = document.documentElement;
-  root.dataset.theme = S().appearance;
+  root.dataset.appTheme = S().appearance;
   root.dataset.skin = S().skin;
-  const dark = S().appearance === 'dark' || (S().appearance === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const host = root.dataset.theme; // set by the claude.ai viewer, if any
+  const dark = S().appearance === 'dark' ||
+    (S().appearance === 'auto' && (host === 'dark' || (host !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
   const meta = $('meta[name="theme-color"]');
   if (meta) meta.content = dark ? '#0d0e19' : '#f4f4fb';
 }
 
 function renderChrome() {
-  $$('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === ui.tab));
-  $$('.tabbar a').forEach((a) => (a.dataset.tab === ui.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  $$('.tabbar [data-tab]').forEach((a) => {
+    a.classList.toggle('on', a.dataset.tab === ui.tab);
+    if (a.dataset.tab === ui.tab) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
   $('.tabbar .live-dot').hidden = !(state.active || state.passing);
   $('#coin-count').textContent = state.coins;
   updateLeftDisplays();
@@ -565,7 +576,7 @@ function timerIdleHtml() {
       </div>
       <button class="btn primary lg wide" data-action="start-block" data-k="${k}" data-id="${next.id}">▶ Start timer</button>`;
   } else if (blocks.length) {
-    hero = `<div class="empty"><div class="emoji-xl">🏁</div><h2>All done for today!</h2><p>Nice work. Plan more blocks if you still have points left.</p><a class="btn" href="#plan">Open planner</a></div>`;
+    hero = `<div class="empty"><div class="emoji-xl">🏁</div><h2>All done for today!</h2><p>Nice work. Plan more blocks if you still have points left.</p><button class="btn" data-action="go" data-tab="plan">Open planner</button></div>`;
   } else {
     hero = `<div class="empty"><div class="emoji-xl">🗓️</div><h2>Nothing planned yet</h2><p>Add blocks in the day planner, then start a timer here.</p><button class="btn primary" data-action="plan-and-add">＋ Plan my day</button></div>`;
   }
@@ -778,17 +789,17 @@ function viewSettings() {
         <div class="s-text"><b>Color theme</b><span>Unlock more in the shop.</span></div>
         <div class="theme-dots">
           ${ownedThemes.map((t) => `<button type="button" class="theme-dot ${s.skin === t.id ? 'on' : ''}" style="background:linear-gradient(135deg,${t.colors[0]},${t.colors[1]})" data-action="equip" data-id="${t.id}" aria-label="${esc(t.name)} theme" title="${esc(t.name)}"></button>`).join('')}
-          <a class="btn sm" href="#shop">Shop</a>
+          <button type="button" class="btn sm" data-action="go" data-tab="shop">Shop</button>
         </div>
       </div>
       <div class="setting">
         <div class="s-text"><b>Sounds</b><span>Chime when time's up and when you earn coins.</span></div>
         <label class="switch"><input type="checkbox" data-setting="sound" ${s.sound ? 'checked' : ''} aria-label="Sounds"><i></i></label>
       </div>
-      <div class="setting">
+      ${IN_CLAUDE ? '' : `<div class="setting">
         <div class="s-text"><b>Notifications</b><span>Alert when a block or passing time ends while TimeBank is in the background. Keep the app open (it can be minimized).</span></div>
         <label class="switch"><input type="checkbox" data-setting="notify" ${s.notify ? 'checked' : ''} aria-label="Notifications"><i></i></label>
-      </div>
+      </div>`}
     </div>
   </section>
 
@@ -804,9 +815,9 @@ function viewSettings() {
 
   <section class="card">
     <div class="section-head"><h2>Your data</h2></div>
-    <p class="muted" style="margin-bottom:12px">Everything is saved on this device automatically — nothing is sent anywhere. <span id="persist-note"></span> Export a backup to move to another device.</p>
+    <p class="muted" style="margin-bottom:12px"><span id="sync-note">${esc(syncNote())}</span> <span id="persist-note"></span></p>
     <div class="btn-row">
-      <button class="btn" data-action="export">⬇ Export backup</button>
+      ${!IN_CLAUDE || sync.downloads ? '<button class="btn" data-action="export">⬇ Export backup</button>' : ''}
       <button class="btn" data-action="import">⬆ Import backup</button>
     </div>
     <div style="margin-top:14px"><button class="link danger" data-action="reset">Reset everything…</button></div>
@@ -814,6 +825,7 @@ function viewSettings() {
 }
 
 function afterSettings() {
+  if (IN_CLAUDE) return;
   navigator.storage?.persisted?.().then((p) => {
     const el = $('#persist-note');
     if (el && p) el.textContent = 'Storage is protected from automatic cleanup.';
@@ -1002,7 +1014,7 @@ function openBlockSheet(k, id) {
     if (!isToday && !isPast) body += '<p class="muted">You can start the timer on the day of this block.</p>';
   } else if (b.status === 'active') {
     body = `<p class="muted">The timer is running for this block.</p>`;
-    actions = `<a class="btn primary" href="#timer" data-action="close-modal">Go to timer</a>`;
+    actions = `<button class="btn primary" data-action="go" data-tab="timer">Go to timer</button>`;
   } else {
     body = `
       <div class="timer-stats">
@@ -1032,8 +1044,7 @@ function startBlock(k, id) {
   if (state.active) {
     const cur = findBlock(state.active.dateKey, state.active.blockId);
     if (cur && cur.id !== id) {
-      closeModal();
-      location.hash = '#timer';
+      go('timer');
       return toast(`Finish or cancel ${cur.title} first.`);
     }
   }
@@ -1044,9 +1055,8 @@ function startBlock(k, id) {
   save();
   closeModal();
   unlockAudio();
-  if (S().notify) requestNotify(false);
-  if (location.hash !== '#timer') location.hash = '#timer';
-  else render();
+  if (S().notify && !IN_CLAUDE) requestNotify(false);
+  go('timer');
 }
 
 function pauseTimer() {
@@ -1251,10 +1261,19 @@ async function requestNotify(fromToggle) {
 }
 
 function exportData() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const json = JSON.stringify(state, null, 2);
+  const filename = `timebank-backup-${todayKey()}.json`;
+  if (IN_CLAUDE) {
+    if (!sync.downloads) return toast('Backups can’t be saved from this view.');
+    sync.downloads.save({ filename, data: json })
+      .then(() => toast('Backup saved'))
+      .catch((e) => { if (e?.code !== 'declined') toast('Could not save the backup here.'); });
+    return;
+  }
+  const blob = new Blob([json], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `timebank-backup-${todayKey()}.json`;
+  a.download = filename;
   document.body.append(a);
   a.click();
   a.remove();
@@ -1286,6 +1305,178 @@ function importData(file) {
     });
   };
   reader.readAsText(file);
+}
+
+/* ---------------- Account sync (when running as a claude.ai artifact) ----------------
+   Each person's data lives privately under data/users/<their id>/ in the artifact's db:
+   one "state" document for settings/coins/shop, plus one document per day of blocks.
+   localStorage stays as an instant-load cache. */
+const CORE_KEYS = ['version', 'settings', 'coins', 'active', 'passing', 'owned', 'customRewards', 'redemptions', 'stats'];
+const sync = {
+  status: IN_CLAUDE ? 'connecting' : 'device',
+  ready: false, readonly: false,
+  coreRef: null, daysCol: null, downloads: null,
+  lastCore: '', lastDays: {}, chains: {}, timer: null,
+};
+const coreOf = (s) => Object.fromEntries(CORE_KEYS.map((k) => [k, s[k] ?? null]));
+const clone = (v) => JSON.parse(JSON.stringify(v));
+/** JSON with sorted keys, so the store's key order never looks like a change. */
+function stable(v) {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`;
+  return JSON.stringify(v ?? null);
+}
+
+function syncNote() {
+  return {
+    device: 'Everything is saved on this device automatically — nothing is sent anywhere. Export a backup to move to another device.',
+    connecting: 'Connecting to your Claude account…',
+    synced: 'Saved privately to your Claude account, so it’s all there whenever you open TimeBank, on any device. Only you can see it.',
+    slow: 'Can’t reach your Claude account right now. Changes are kept in this browser until it reconnects.',
+    local: 'Sign in to claude.ai to keep your data in your account. For now it’s saved in this browser only.',
+    readonly: 'You have view-only access to this page, so your changes are only kept in this browser.',
+  }[sync.status];
+}
+function setSyncStatus(st) {
+  sync.status = st;
+  const el = $('#sync-note');
+  if (el) el.textContent = syncNote();
+}
+
+function syncQueue() {
+  if (!sync.ready || sync.readonly) return;
+  clearTimeout(sync.timer);
+  sync.timer = setTimeout(syncFlush, 400);
+}
+function writeDoc(ref, data) {
+  const key = ref.path;
+  sync.chains[key] = (sync.chains[key] || Promise.resolve())
+    .then(() => (data ? ref.set(data) : ref.delete()))
+    .catch(onWriteError);
+}
+function syncFlush() {
+  if (!sync.ready || sync.readonly) return;
+  const core = coreOf(state);
+  const cj = stable(core);
+  if (cj !== sync.lastCore) {
+    sync.lastCore = cj;
+    writeDoc(sync.coreRef, clone(core));
+  }
+  for (const [k, day] of Object.entries(state.days)) {
+    const j = stable(day);
+    if (j !== sync.lastDays[k]) {
+      sync.lastDays[k] = j;
+      writeDoc(sync.daysCol.doc(k), clone(day));
+    }
+  }
+  for (const k of Object.keys(sync.lastDays)) {
+    if (!state.days[k]) {
+      delete sync.lastDays[k];
+      writeDoc(sync.daysCol.doc(k), null);
+    }
+  }
+}
+function onWriteError(e) {
+  const code = e?.code;
+  if (code === 'invalid_argument') {
+    sync.readonly = true;
+    setSyncStatus('readonly');
+  } else if (code === 'quota_exceeded') {
+    toast('Your TimeBank storage is full. Delete old days or reset to keep saving.', 5000);
+  } else if (code === 'revoked' || code === 'not_granted' || code === 'capability_disabled' || code === 'capability_removed') {
+    sync.ready = false;
+    setSyncStatus('local');
+  } else {
+    // Transient: forget what we think is stored and try again shortly.
+    sync.lastCore = '';
+    sync.lastDays = {};
+    setTimeout(syncQueue, 2000 + Math.random() * 2000);
+  }
+}
+
+async function connectSync() {
+  let db = null, user = null;
+  try {
+    [db, user, sync.downloads] = await Promise.all([window.claude.use('db'), window.claude.use('user'), window.claude.use('downloads')]);
+  } catch (e) { /* treated as unavailable */ }
+  const uid = db && user ? await user.id() : null;
+  if (!db || !uid) {
+    setSyncStatus('local');
+    if (ui.tab === 'settings') render();
+    return;
+  }
+  sync.coreRef = db.doc(`data/users/${uid}/state`);
+  sync.daysCol = sync.coreRef.collection('days');
+  const slow = setTimeout(() => { if (!sync.ready) setSyncStatus('slow'); }, 10000);
+  let firstCore = null, firstDays = null;
+
+  const start = () => {
+    if (!firstCore || !firstDays || sync.ready) return;
+    clearTimeout(slow);
+    if (firstCore.exists) {
+      const days = {};
+      for (const d of firstDays.docs) days[d.id] = clone(d.data());
+      state = normalize({ ...clone(firstCore.data()), days });
+      tidyState();
+      sync.lastCore = stable(coreOf(state));
+      sync.lastDays = Object.fromEntries(Object.entries(state.days).map(([k, v]) => [k, stable(v)]));
+    }
+    // A first visit leaves lastCore empty, so whatever is in this browser gets uploaded.
+    sync.ready = true;
+    setSyncStatus('synced');
+    saveLocal();
+    syncFlush();
+    if (!modal().open) render(); else renderChrome();
+  };
+
+  const subError = () => {
+    clearTimeout(slow);
+    sync.ready = false;
+    setSyncStatus('local');
+  };
+
+  sync.coreRef.onSnapshot((snap) => {
+    if (!sync.ready) {
+      if (!snap.exists && snap.metadata.fromCache) return; // wait for the store's real answer
+      firstCore = snap;
+      return start();
+    }
+    if (!snap.exists || snap.metadata.hasPendingWrites) return;
+    const data = snap.data();
+    if (stable(data) === sync.lastCore) return; // our own write coming back
+    state = normalize({ ...clone(data), days: state.days });
+    sync.lastCore = stable(coreOf(state));
+    saveLocal();
+    if (!modal().open) render(); else renderChrome();
+  }, subError);
+
+  sync.daysCol.onSnapshot((qs) => {
+    if (!sync.ready) {
+      firstDays = qs;
+      return start();
+    }
+    let changed = false;
+    for (const ch of qs.docChanges()) {
+      const id = ch.doc.id;
+      if (ch.type === 'removed') {
+        if (state.days[id] && sync.lastDays[id]) {
+          delete state.days[id];
+          delete sync.lastDays[id];
+          changed = true;
+        }
+        continue;
+      }
+      const j = stable(ch.doc.data());
+      if (j === sync.lastDays[id]) continue;
+      state.days[id] = clone(ch.doc.data());
+      sync.lastDays[id] = j;
+      changed = true;
+    }
+    if (changed) {
+      saveLocal();
+      if (!modal().open) render(); else renderChrome();
+    }
+  }, subError);
 }
 
 /* ---------------- Feedback: toasts, sound, confetti, notifications ---------------- */
@@ -1450,6 +1641,7 @@ function tick() {
 /* ---------------- Events ---------------- */
 const ACTIONS = {
   'close-modal': () => closeModal(),
+  go: (el) => go(el.dataset.tab),
 
   'day-prev': () => { ui.viewDate = shiftKey(ui.viewDate, -1); ui.scrollTimeline = true; render(); },
   'day-next': () => { ui.viewDate = shiftKey(ui.viewDate, 1); ui.scrollTimeline = true; render(); },
@@ -1458,8 +1650,8 @@ const ACTIONS = {
   'add-block': () => openBlockForm({ k: ui.viewDate }),
   'plan-and-add': () => {
     ui.viewDate = todayKey();
-    location.hash = '#plan';
-    setTimeout(() => openBlockForm({ k: ui.viewDate }), 0);
+    go('plan');
+    openBlockForm({ k: ui.viewDate });
   },
   'timeline-tap': (el, e) => {
     if (el.classList.contains('ro')) return;
@@ -1637,9 +1829,8 @@ modal().addEventListener('click', (e) => {
 });
 modal().addEventListener('close', () => (modal().innerHTML = ''));
 
-// Routing
-function route() {
-  const tab = location.hash.replace('#', '');
+// Navigation between the four tabs
+function go(tab) {
   const next = TABS.includes(tab) ? tab : 'plan';
   if (next === 'plan' && ui.tab !== 'plan') ui.scrollTimeline = true;
   ui.tab = next;
@@ -1647,7 +1838,6 @@ function route() {
   window.scrollTo({ top: 0 });
   render();
 }
-window.addEventListener('hashchange', route);
 
 // Keep multiple open tabs in sync
 window.addEventListener('storage', (e) => {
@@ -1661,7 +1851,7 @@ document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
 /* ---------------- Boot ---------------- */
-(function boot() {
+function tidyState() {
   // Clean up stale passing time from previous days
   if (state.passing && state.passing.dateKey !== todayKey()) state.passing = null;
   // Fix any block left marked active without a running timer
@@ -1670,13 +1860,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tick
       if (b.status === 'active' && !(state.active && state.active.blockId === b.id && state.active.dateKey === k)) b.status = 'planned';
     }
   }
-  save();
-  navigator.storage?.persist?.().catch(() => {});
-  route();
+}
+
+(function boot() {
+  tidyState();
+  saveLocal();
+  go('plan');
   setInterval(tick, 500);
   tick();
-
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if (IN_CLAUDE) {
+    connectSync();
+  } else {
+    navigator.storage?.persist?.().catch(() => {});
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
   }
 })();

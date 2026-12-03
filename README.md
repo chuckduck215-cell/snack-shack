@@ -23,6 +23,10 @@ python3 -m http.server 8000
 
 To put it online, turn on **GitHub Pages** for this repo (Settings → Pages → deploy from branch, root folder). On a phone, open the page and choose **Add to Home Screen** to install it like an app.
 
+## Claude artifact version
+
+TimeBank also runs as a claude.ai artifact. `python3 tools/build-artifact.py` inlines everything into `artifact/timebank.html`, which is the page that gets published. When it runs inside claude.ai, each person's data is saved privately to their own Claude account (and kept in browser storage as a cache), so it follows them across devices. The same `app.js` detects which mode it's in.
+
 ## Files
 
 - `index.html`: app shell
@@ -30,3 +34,4 @@ To put it online, turn on **GitHub Pages** for this repo (Settings → Pages →
 - `app.js`: all app logic (state, planner, timer, shop, settings)
 - `sw.js`: service worker for offline use
 - `manifest.webmanifest`, `icons/`: install metadata and icons
+- `tools/build-artifact.py`, `artifact/timebank.html`: single-file build for the claude.ai artifact

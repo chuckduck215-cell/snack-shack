@@ -30,7 +30,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):not([data-app-theme="light"]) {
     color-scheme: dark;
     --bg: #0d0e19;
     --surface: #171929;
@@ -45,7 +45,8 @@
     --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 8px 24px rgb(0 0 0 / .25);
   }
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:not([data-app-theme="light"]),
+:root[data-app-theme="dark"] {
   color-scheme: dark;
   --bg: #0d0e19;
   --surface: #171929;
@@ -101,7 +102,7 @@ p { margin: 0; }
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
-.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 900; font-size: 1.15rem; letter-spacing: -.02em; }
+.brand { display: flex; user-select: none; align-items: center; gap: 8px; text-decoration: none; font-weight: 900; font-size: 1.15rem; letter-spacing: -.02em; }
 .brand img { border-radius: 9px; display: block; }
 .pills { display: flex; gap: 8px; }
 .pill {
@@ -111,6 +112,7 @@ p { margin: 0; }
   text-decoration: none; font-size: .9rem; white-space: nowrap;
   box-shadow: var(--shadow);
 }
+button.pill { cursor: pointer; }
 .pill b { font-variant-numeric: tabular-nums; font-weight: 800; }
 .pill-unit { color: var(--muted); font-size: .8rem; }
 .pill-points.neg b { color: var(--bad); }
@@ -303,8 +305,8 @@ main { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 14px
 .list .l-main b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list .l-main span { font-size: .8rem; color: var(--muted); }
 .coin-tag { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: .85rem; color: var(--coin-dark); flex: none; }
-:root[data-theme="dark"] .coin-tag { color: var(--coin); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .coin-tag { color: var(--coin); } }
+:root[data-theme="dark"]:not([data-app-theme="light"]) .coin-tag, :root[data-app-theme="dark"] .coin-tag { color: var(--coin); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-app-theme="light"]) .coin-tag { color: var(--coin); } }
 .coin-tag .coin { width: 14px; height: 14px; }
 
 .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -431,13 +433,14 @@ dialog[open] { animation: rise .22s ease; }
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--border);
 }
-.tabbar a {
+.tabbar button {
+  border: 0; background: none;
   position: relative; display: grid; justify-items: center; gap: 2px; padding: 6px 0; border-radius: 14px;
   text-decoration: none; font-size: .72rem; font-weight: 750; color: var(--faint);
   max-width: 140px; width: 100%; margin: 0 auto;
 }
 .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tabbar a.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tabbar button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .live-dot { position: absolute; top: 4px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--bad); border: 2px solid var(--surface); animation: pulse 1.2s infinite; }
 
 /* ================= Toasts & confetti ================= */
