@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Snack Shack</title>
+<script>
+// ============================================================
+//  YOUR SHORTS — paste links here, one per line.
+//  Any of these formats work:
+//    https://www.youtube.com/shorts/VIDEO_ID
+//    https://youtu.be/VIDEO_ID
+//    https://www.youtube.com/watch?v=VIDEO_ID
+//    VIDEO_ID   (just the 11-character ID)
+// ============================================================
+const SHORTS = [
+  "https://www.youtube.com/shorts/aqz-KE-bpKQ",
+  "https://youtu.be/jNQXAC9IVRw",
+  "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+];
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;          /* no rubber-band bounce on iOS */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* The scrolling feed: one Short per screen, snaps into place */
+  #feed {
+    height: 100vh;
+    height: 100dvh;                      /* real visible height on iPhone */
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #feed::-webkit-scrollbar { display: none; }
+
+  .slide {
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;            /* one Short per swipe */
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 9:16 video box. On wide screens it fits inside; on phones it fills (cropping a bit) */
+  .player {
+    height: 100%;
+    aspect-ratio: 9 / 16;
+    max-width: 100%;
+    flex-shrink: 0;
+  }
+  @media (max-aspect-ratio: 3/4) {
+    .player {
+      width: max(100vw, 100dvh * 9 / 16);
+      height: max(100dvh, 100vw * 16 / 9);
+      max-width: none;
+    }
+  }
+  .player iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+  /* Invisible layer on top of the video: catches taps and lets swipes scroll the feed */
+  .tap {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon {
+    font-size: 72px;
+    opacity: 0;
+    transition: opacity .2s;
+    text-shadow: 0 2px 12px rgba(0,0,0,.6);
+    pointer-events: none;
+  }
+  .slide.paused .icon { opacity: .85; }
+
+  .message {
+    position: absolute;
+    z-index: 3;
+    padding: 0 24px;
+    text-align: center;
+    font-size: 17px;
+    color: #bbb;
+    pointer-events: none;
+  }
+
+  #sound {
+    position: fixed;
+    z-index: 10;
+    top: calc(env(safe-area-inset-top) + 14px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.55);
+    font-size: 15px;
+    pointer-events: none;
+  }
+  #sound.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div id="feed"></div>
+<div id="sound">🔇 Tap for sound</div>
+
+<script>
+// ---------- 1. Turn links into video IDs ----------
+function getVideoId(link) {
+  link = link.trim();
+  if (/^[\w-]{11}$/.test(link)) return link;                       // already an ID
+  const match = link.match(/(?:shorts\/|youtu\.be\/|[?&]v=|embed\/|live\/)([\w-]{11})/);
+  return match ? match[1] : null;
+}
+const ids = SHORTS.map(getVideoId).filter(Boolean);
+
+// ---------- 2. Build one full-screen slide per Short ----------
+const feed = document.getElementById('feed');
+const soundBadge = document.getElementById('sound');
+
+const slides = ids.map((id, i) => {
+  const el = document.createElement('section');
+  el.className = 'slide';
+  el.innerHTML = '<div class="player"></div><div class="tap"><div class="icon">▶</div></div>';
+  el.querySelector('.tap').addEventListener('click', onTap);
+  feed.appendChild(el);
+  return { id, index: i, el, player: null, ready: false, failed: false };
+});
+
+if (slides.length === 0) {
+  feed.innerHTML = '<div class="slide"><p class="message">No valid YouTube links in the SHORTS list.</p></div>';
+}
+
+let current = 0;        // index of the Short on screen
+let soundOn = false;    // becomes true after the first tap
+
+// ---------- 3. Load the YouTube IFrame API ----------
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+let apiReady = false;
+window.onYouTubeIframeAPIReady = () => { apiReady = true; updatePlayers(); };
+
+// Only keep players for the current Short and its neighbours (saves memory on iPhone)
+function updatePlayers() {
+  if (!apiReady) return;
+  slides.forEach(s => {
+    const near = Math.abs(s.index - current) <= 1;
+    if (near && !s.player && !s.failed) createPlayer(s);
+    if (!near && s.player) destroyPlayer(s);
+  });
+  playCurrent();
+}
+
+function createPlayer(s) {
+  const box = s.el.querySelector('.player');
+  box.innerHTML = '<div></div>';
+  s.player = new YT.Player(box.firstChild, {
+    videoId: s.id,
+    playerVars: {
+      playsinline: 1,     // play inside the page on iPhone, not fullscreen
+      mute: 1,            // start muted so autoplay is allowed
+      controls: 0,
+      rel: 0,
+      fs: 0,
+      disablekb: 1,
+      iv_load_policy: 3,
+      origin: location.origin,
+    },
+    events: {
+      onReady: () => { s.ready = true; if (s.index === current) playCurrent(); },
+      onStateChange: e => onStateChange(s, e),
+      onError: () => onError(s),
+    },
+  });
+}
+
+function destroyPlayer(s) {
+  s.player.destroy();
+  s.player = null;
+  s.ready = false;
+  s.el.querySelector('.player').innerHTML = '';
+  s.el.classList.remove('paused');
+}
+
+// ---------- 4. Play the one on screen, pause the rest ----------
+function playCurrent() {
+  slides.forEach(s => {
+    if (!s.ready) return;
+    if (s.index === current) {
+      s.el.classList.remove('paused');
+      soundOn ? s.player.unMute() : s.player.mute();
+      s.player.playVideo();
+      if (soundOn) checkSoundWorked(s);
+    } else {
+      s.player.pauseVideo();
+    }
+  });
+  const cur = slides[current];
+  if (cur && cur.failed) skip(cur);
+}
+
+// iPhone may refuse to start a video with sound when you scroll to it.
+// If so, fall back to muted playback and ask for a tap again.
+function checkSoundWorked(s) {
+  setTimeout(() => {
+    if (s.index !== current || !s.ready) return;
+    const state = s.player.getPlayerState();
+    if (state !== YT.PlayerState.PLAYING && state !== YT.PlayerState.BUFFERING
+        && !s.el.classList.contains('paused')) {
+      soundOn = false;
+      soundBadge.classList.remove('hidden');
+      s.player.mute();
+      s.player.playVideo();
+    }
+  }, 1500);
+}
+
+function onStateChange(s, e) {
+  if (e.data === YT.PlayerState.ENDED) {            // loop
+    s.player.seekTo(0);
+    s.player.playVideo();
+  }
+}
+
+// ---------- 5. Skip Shorts that won't play ----------
+function onError(s) {
+  s.failed = true;
+  if (s.player) destroyPlayer(s);
+  s.el.insertAdjacentHTML('beforeend', '<p class="message">This Short can\'t be played here. Skipping…</p>');
+  if (s.index === current) skip(s);
+}
+
+function skip(s) {
+  setTimeout(() => {
+    if (s.index !== current) return;                  // user already moved on
+    const next = slides.find(n => n.index > s.index && !n.failed)
+              || slides.find(n => !n.failed);         // wrap to the start
+    if (next && next !== s) goTo(next.index);
+  }, 1200);
+}
+
+// ---------- 6. Taps: first tap = sound on, after that = pause/play ----------
+function onTap() {
+  const s = slides[current];
+  if (!s || !s.ready) return;
+
+  if (!soundOn) {
+    soundOn = true;
+    soundBadge.classList.add('hidden');
+    s.player.unMute();
+    s.player.setVolume(100);
+    s.player.playVideo();
+    s.el.classList.remove('paused');
+    return;
+  }
+
+  if (s.el.classList.toggle('paused')) s.player.pauseVideo();
+  else s.player.playVideo();
+}
+
+// ---------- 7. Work out which Short is on screen ----------
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const i = slides.findIndex(s => s.el === entry.target);
+      if (i !== current) { current = i; updatePlayers(); }
+    }
+  });
+}, { root: feed, threshold: 0.6 });
+slides.forEach(s => observer.observe(s.el));
+
+function goTo(i) {
+  if (i < 0 || i >= slides.length) return;
+  feed.scrollTo({ top: i * feed.clientHeight, behavior: 'smooth' });
+}
+
+// Keyboard for computers: ↑/↓ to move, space to pause
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); goTo(current + 1); }
+  if (e.key === 'ArrowUp')   { e.preventDefault(); goTo(current - 1); }
+  if (e.key === ' ')         { e.preventDefault(); onTap(); }
+});
+</script>
+</body>
+</html>
