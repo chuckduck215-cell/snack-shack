@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hypecast fake live</title>
-<meta name="claude:search" content="A free, just-for-fun fake live-streaming app. Press Go Live and your camera appears as a stream while a huge crowd of fake fans floods the chat with friendly hype, the viewer count climbs and jumps, and hearts and gifts float up the screen. End the stream to see fun stats like total viewers, likes and new followers. Similar to live apps on TikTok or Instagram, but everything is pretend.">
+<meta name="claude:search" content="A free, just-for-fun fake live-streaming app. Press Go Live and your camera appears as a stream while a huge crowd of fake fans floods the chat with friendly hype, the viewer count climbs and jumps, and hearts and gifts float up the screen, with sound effects for gifts and raids. End the stream to see fun stats like total viewers, likes and new followers. Similar to live apps on TikTok or Instagram, but everything is pretend.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
@@ -86,6 +86,7 @@ button:focus-visible,.field:focus-visible{outline:3px solid var(--cyan);outline-
 .ib{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45)}
 .ib svg{width:24px;height:24px;fill:var(--pink)}
 .ib:active{transform:scale(.9)}
+.ib.snd svg{fill:#fff}
 .end{flex:none;height:46px;padding:0 16px;border-radius:99px;background:#fff;color:#c4103f;font-weight:900;white-space:nowrap}
 /* countdown, sheet, stats */
 .count{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,8,18,.55);font:900 150px Nunito,sans-serif}
@@ -163,6 +164,7 @@ button:focus-visible,.field:focus-visible{outline:3px solid var(--cyan);outline-
     <form class="bar" id="bar">
       <input class="say" id="say" maxlength="80" autocomplete="off" placeholder="Say something to your fans…" aria-label="Chat message">
       <button class="ib" id="heartBtn" type="button" aria-label="Send hearts"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg></button>
+      <button class="ib snd" id="sndBtn" type="button" aria-label="Mute sound effects" aria-pressed="false"><svg viewBox="0 0 24 24"><path id="sndIcon" d=""/></svg></button>
       <button class="end" id="endBtn" type="button">End Stream</button>
     </form>
   </section>
@@ -242,8 +244,46 @@ const ANSWERS = ['yes!!', 'definitely', '100% yes', 'hmm maybe? 🤔', 'chat say
 const GIFTS = [['Rose', '🌹', 1, 40], ['Donut', '🍩', 5, 25], ['Party popper', '🎉', 10, 15], ['Rocket', '🚀', 100, 9], ['Crown', '👑', 500, 4], ['Unicorn', '🦄', 1000, 2]];
 const HEARTS = ['#ff2d6f', '#ff7aa8', '#ffd23f', '#3ee0ff', '#a879ff', '#ff8a3d', '#5cf2a0'];
 
+/* ---------- sound effects (made with Web Audio, no files) ---------- */
+let ac = null;
+const SND_ON = 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4zM14 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z';
+const SND_OFF = 'M3 9v6h4l5 5V4L7 9H3zm18 .4L19.6 8 17 10.6 14.4 8 13 9.4l2.6 2.6-2.6 2.6 1.4 1.4 2.6-2.6 2.6 2.6 1.4-1.4-2.6-2.6z';
+function audioOn() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+  } catch (e) { ac = null; }
+}
+function tone(freq, at, dur, type, vol, to) {
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + .015);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + dur + .05);
+}
+function sfx(kind) {
+  if (muted || !ac || ac.state !== 'running') return;
+  try {
+    if (kind === 'gift') {            // little coin "ding-ding"
+      tone(988, 0, .12, 'sine', .12);
+      tone(1319, .08, .3, 'sine', .12);
+    } else if (kind === 'big') {      // sparkly rising fanfare
+      [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .07, .35, 'triangle', .14));
+      tone(2093, .38, .7, 'sine', .06);
+      tone(2637, .5, .7, 'sine', .04);
+    } else if (kind === 'raid') {     // siren whoops, then a big chord
+      for (let i = 0; i < 3; i++) tone(450, i * .32, .3, 'sawtooth', .05, 950);
+      [523, 659, 784].forEach(f => tone(f, 1, .5, 'square', .04));
+      [698, 880, 1047].forEach(f => tone(f, 1.25, .8, 'square', .04));
+    }
+  } catch (e) {}
+}
+
 /* ---------- state ---------- */
-let S, timers = [], stream = null, mediaMode = 'none', objUrl = null;
+let muted = false, S, timers = [], stream = null, mediaMode = 'none', objUrl = null;
 const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const host = () => ($('handle').value.trim().replace(/^@/, '') || 'superstar');
 const fill = t => t.replace('{host}', '@' + host()).replace('{fan}', '@' + fanName());
@@ -300,6 +340,7 @@ function gift() {
   for (const x of GIFTS) { if ((r -= x[3]) < 0) { g = x; break; } }
   const f = fan(), n = g[2] >= 100 ? 1 : rint(1, 5);
   S.gifts += n; S.coins += g[2] * n;
+  sfx(g[2] >= 100 ? 'big' : 'gift');
   S.fans[f.name] = (S.fans[f.name] || 0) + g[2] * n;
   const b = document.createElement('div');
   const txt = document.createElement('span');
@@ -318,6 +359,7 @@ function gift() {
 function raid() {
   const who = fanName(), amt = rint(400, 4500);
   S.v += amt; S.total += amt;
+  sfx('raid');
   banner(Object.assign(document.createElement('div'), { textContent: `RAID! ${who} is sending ${comma(amt)} viewers your way 🚨` }), 'raid', 4200);
   $('views').classList.remove('jump'); void $('views').offsetWidth; $('views').classList.add('jump');
   burst(20);
@@ -392,6 +434,7 @@ function resetStage() {
 
 /* ---------- flow ---------- */
 async function begin() {
+  audioOn();
   store.set('hc-handle', $('handle').value.trim());
   store.set('hc-title', $('title').value.trim());
   paintAv($('bigAv'), host());
@@ -504,10 +547,21 @@ $('bar').addEventListener('submit', e => {
   const pool = text.endsWith('?') ? ANSWERS : REPLIES;
   for (let i = 0; i < rint(3, 6); i++) setTimeout(() => { if ($('hud').hidden) return; say(fan(), fill(pick(pool))); heart(); }, 400 + i * rand(250, 600));
 });
+function showSnd() {
+  $('sndIcon').setAttribute('d', muted ? SND_OFF : SND_ON);
+  $('sndBtn').setAttribute('aria-pressed', String(muted));
+  $('sndBtn').setAttribute('aria-label', muted ? 'Turn sound effects on' : 'Mute sound effects');
+}
+$('sndBtn').addEventListener('click', () => {
+  muted = !muted; store.set('hc-mute', muted ? '1' : '0'); showSnd();
+  if (!muted) { audioOn(); sfx('gift'); }
+});
 $('handle').addEventListener('input', () => paintAv($('bigAv'), host()));
 
 $('handle').value = store.get('hc-handle');
 $('title').value = store.get('hc-title');
+muted = store.get('hc-mute') === '1';
+showSnd();
 waiting();
 }
 </script>

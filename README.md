@@ -28,6 +28,8 @@ If the camera is blocked, the app lets you stream with a photo or video from you
 - Type in the chat box: fans react to what you say (end with `?` and they answer).
 - Tap the screen or the heart button to send a burst of hearts.
 - Stay live a while: raids, big gifts (rocket, crown, unicorn) and follower waves show up more as viewers climb.
+- Turn your sound up: gifts go *ding-ding*, big gifts play a sparkly fanfare, and raids sound a siren. The speaker button in the bottom bar mutes them.
 
 ## Change it
+The sounds are made in code (no sound files) in the `sfx` function inside `index.html`.
 All the fake chat lines are in the `MSGS` list inside `index.html`, gifts in `GIFTS`, username parts in `PRE`, `CORE` and `SUF`.
