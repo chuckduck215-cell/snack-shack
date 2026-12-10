@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hypecast fake live</title>
+<meta name="claude:search" content="A free, just-for-fun fake live-streaming app. Press Go Live and your camera appears as a stream while a huge crowd of fake fans floods the chat with friendly hype, the viewer count climbs and jumps, and hearts and gifts float up the screen. End the stream to see fun stats like total viewers, likes and new followers. Similar to live apps on TikTok or Instagram, but everything is pretend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: loud, playful, wholesome
+   IDEA a phone live-stream screen mid-broadcast, overlays over your own face
+   PICTURE the portrait stream itself: camera, chat, hearts, gifts, ticking viewers
+   COLOUR night ground #0d0812, hot pink #ff2d6f live/hearts, gold #ffd23f gifts, cyan #3ee0ff fans
+   TYPE Nunito 900 display + Nunito 600/800 text
+   LAYOUT laptop: one tall phone frame centred; phone: the stream fills the screen */
+:root{color-scheme:dark;--bg:#0d0812;--ink:#fff;--pink:#ff2d6f;--gold:#ffd23f;--cyan:#3ee0ff;--dim:rgba(255,255,255,.72)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+.app{height:100%;display:grid;place-items:center;padding:12px;background:radial-gradient(60% 50% at 50% 40%,#2a1030,var(--bg))}
+.phone{position:relative;height:100%;max-height:920px;aspect-ratio:9/16;max-width:100%;border-radius:30px;overflow:hidden;background:#140a1a;box-shadow:0 0 0 2px #2c1a33,0 30px 80px rgba(0,0,0,.6)}
+@media(max-width:600px){.app{padding:0}.phone{width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0;box-shadow:none}}
+.stage{position:absolute;inset:0;background:#1a0d22 center/cover no-repeat}
+.stage video{width:100%;height:100%;object-fit:cover;display:block}
+.stage video.mirror{transform:scaleX(-1)}
+.nocam{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(70% 50% at 30% 20%,#ff2d6f55,transparent),radial-gradient(60% 50% at 80% 80%,#3ee0ff44,transparent),#1a0d22;color:var(--dim)}
+.big-av{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;font:900 64px Nunito,sans-serif;color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.15)}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),transparent 22%,transparent 50%,rgba(0,0,0,.6))}
+.av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff;text-transform:uppercase}
+/* start screen */
+.start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:24px 22px 28px;background:linear-gradient(transparent,rgba(13,8,18,.92) 45%)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:auto;padding-top:8px}
+.brand h1{margin:0;font:900 30px/1 Nunito,sans-serif;letter-spacing:-.02em}
+.lede{margin:0 0 6px;font:900 clamp(26px,7vw,34px)/1.08 Nunito,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.waiting{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:14px;margin-bottom:6px}
+.stack{display:flex}.stack .av{margin-left:-8px;box-shadow:0 0 0 2px var(--bg)}.stack .av:first-child{margin-left:0}
+label{font-size:13px;color:var(--dim);font-weight:800}
+.field{width:100%;height:46px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);font-size:16px;outline:none}
+.field:focus{border-color:var(--pink)}
+.go{height:56px;border-radius:16px;background:var(--pink);font:900 20px Nunito,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;box-shadow:0 8px 24px #ff2d6f66}
+.go:hover{filter:brightness(1.1)}.go:active{transform:scale(.98)}
+.go i{width:12px;height:12px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+.fine{margin:2px 0 0;font-size:13px;color:var(--dim);text-align:center}
+button:focus-visible,.field:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+/* live HUD */
+.hud{position:absolute;inset:0}
+.tap{position:absolute;inset:0}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.host{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:99px;background:rgba(0,0,0,.4)}
+.host .av{width:36px;height:36px;font-size:16px}
+.host b{display:block;font-size:14px;line-height:1.1;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.host small{font-size:12px;color:var(--dim);white-space:nowrap}
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:8px;font-weight:900;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.live{background:var(--pink)}
+.views{background:rgba(0,0,0,.45)}
+.views.jump{animation:jump .6s}
+.ttl{position:absolute;top:60px;left:14px;right:14px;margin:0;font-size:14px;color:var(--dim);text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banners{position:absolute;top:92px;left:12px;right:12px;display:grid;gap:6px;justify-items:start;pointer-events:none}
+.gb{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:99px;background:linear-gradient(90deg,#ff2d6fdd,#ff2d6f55);font-size:13px;animation:slide .4s ease-out}
+.gb.raid{background:linear-gradient(90deg,#3ee0ffee,#7a5cffaa);color:#08121a;font-weight:900;padding:8px 14px}
+.gb em{font-style:normal;font-size:22px}.gb strong{color:var(--gold);font-size:16px}
+.gb.out{animation:fade .4s forwards}
+.chat{position:absolute;left:10px;right:74px;bottom:72px;max-height:38%;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 28%);mask-image:linear-gradient(transparent,#000 28%);pointer-events:none}
+.chat li{display:flex;gap:7px;align-items:flex-start;align-self:flex-start;max-width:100%;padding:4px 10px 4px 4px;border-radius:14px;background:rgba(0,0,0,.32);font-size:14px;line-height:1.3;animation:pop .25s ease-out}
+.chat li .av{width:24px;height:24px;font-size:11px}
+.chat .who{font-weight:900;margin-right:5px}
+.chat .tag{display:inline-block;font-size:10px;font-weight:900;padding:1px 5px;border-radius:5px;margin-right:5px;vertical-align:1px;background:rgba(255,255,255,.18)}
+.tag.mod{background:#2ecc71;color:#06210f}.tag.top{background:var(--gold);color:#2a1d00}.tag.me{background:var(--pink)}
+.chat li.sys{background:none;padding:2px 4px;color:var(--cyan);font-weight:800;font-size:13px}
+.chat li.mine{background:#ff2d6f55}
+.hearts{position:absolute;right:6px;bottom:72px;width:70px;height:62%;pointer-events:none;overflow:visible}
+.hrt{position:absolute;bottom:0;left:22px;width:30px;height:30px;animation:rise var(--d) ease-out forwards}
+.hrt svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.big{position:absolute;left:50%;top:38%;translate:-50% -50%;text-align:center;pointer-events:none}
+.big div{font-size:110px;line-height:1;animation:boom 2.6s ease-out forwards}
+.big p{margin:4px 0 0;font-weight:900;font-size:16px;text-shadow:0 2px 6px #000;animation:fade 2.6s ease-in forwards}
+.bar{position:absolute;left:10px;right:10px;bottom:12px;display:flex;gap:8px;align-items:center}
+.say{flex:1;height:46px;padding:0 16px;border-radius:99px;border:0;background:rgba(0,0,0,.45);font-size:16px;outline:none}
+.say:focus{box-shadow:0 0 0 2px var(--pink)}
+.ib{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45)}
+.ib svg{width:24px;height:24px;fill:var(--pink)}
+.ib:active{transform:scale(.9)}
+.end{flex:none;height:46px;padding:0 16px;border-radius:99px;background:#fff;color:#c4103f;font-weight:900;white-space:nowrap}
+/* countdown, sheet, stats */
+.count{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,8,18,.55);font:900 150px Nunito,sans-serif}
+.count span{animation:boom .9s ease-out}
+.sheet{position:absolute;inset:0;display:flex;align-items:flex-end;background:rgba(0,0,0,.55)}
+.sheet .card{width:100%;padding:24px 22px 26px;border-radius:24px 24px 0 0;background:#1e1126;display:grid;gap:10px;animation:up .3s ease-out}
+.sheet h2{margin:0;font:900 24px/1.1 Nunito,sans-serif}
+.sheet p{margin:0 0 6px;color:var(--dim);font-size:15px}
+.btn{height:50px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:800;display:grid;place-items:center;cursor:pointer}
+.btn.pri{background:var(--pink)}
+.stats{position:absolute;inset:0;overflow-y:auto;padding:28px 20px 24px;background:linear-gradient(#2a0f2e,var(--bg) 55%)}
+.stats h2{margin:0;font:900 40px/1.05 Nunito,sans-serif;letter-spacing:-.02em}
+.verdict{margin:6px 0 20px;color:var(--dim);font-size:17px;text-wrap:balance}
+.hero{padding:18px;border-radius:20px;background:var(--pink);margin-bottom:10px}
+.hero small,.tile small{display:block;font-size:13px;font-weight:800;opacity:.85}
+.hero b{display:block;font:900 clamp(48px,14vw,68px)/1 Nunito,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{padding:14px;border-radius:16px;background:rgba(255,255,255,.08)}
+.tile b{display:block;font:900 28px/1.1 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile.gold b{color:var(--gold)}.tile.cyan b{color:var(--cyan)}
+.stats h3{margin:22px 0 8px;font:900 18px Nunito,sans-serif}
+.fans{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fans li{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:14px;background:rgba(255,255,255,.06)}
+.fans .av{width:38px;height:38px}
+.fans span{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fans em{font-style:normal;color:var(--gold);font-weight:900;white-space:nowrap}
+.rowbtn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:22px}
+@keyframes blink{50%{opacity:.25}}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@keyframes slide{from{opacity:0;transform:translateX(-30px)}}
+@keyframes fade{to{opacity:0}}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes jump{30%{transform:scale(1.25);background:var(--cyan);color:#08121a}}
+@keyframes boom{0%{transform:scale(0)}15%{transform:scale(1.25)}25%{transform:scale(1)}80%{opacity:1;transform:translateY(-20px)}100%{opacity:0;transform:translateY(-80px)}}
+@keyframes rise{0%{opacity:0;transform:translate(0,0) scale(.3)}10%{opacity:1;transform:translate(0,-20px) scale(1)}50%{transform:translate(var(--x1),calc(var(--h) * -.5)) scale(1) rotate(var(--r))}100%{opacity:0;transform:translate(var(--x2),calc(var(--h) * -1)) scale(.8)}}
+@media(prefers-reduced-motion:reduce){.hrt{animation-name:fade}.go i,.views.jump{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<main class="phone">
+  <div class="stage" id="stage">
+    <video id="cam" playsinline muted autoplay loop hidden></video>
+    <div class="nocam" id="nocam"><div class="big-av" id="bigAv">?</div><span id="nocamTxt">Camera off</span></div>
+  </div>
+  <div class="shade"></div>
+
+  <section class="start" id="start">
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ff2d6f"/><path d="M16 13l11 7-11 7z" fill="#fff"/></svg>
+      <h1>Hypecast</h1>
+    </div>
+    <p class="lede">Go live to a giant crowd of fake fans who think you're amazing.</p>
+    <div class="waiting"><div class="stack" id="waitAvs"></div><span id="waitTxt">fans are waiting</span></div>
+    <label for="handle">Your name</label>
+    <input class="field" id="handle" maxlength="20" autocomplete="off" placeholder="yourname">
+    <label for="title">Stream title</label>
+    <input class="field" id="title" maxlength="60" autocomplete="off" placeholder="just vibing, come say hi">
+    <button class="go" id="goBtn" type="button"><i></i>Go Live</button>
+    <p class="fine">100% free and fake. No sign-up. Your camera only shows on your own screen.</p>
+  </section>
+
+  <section class="hud" id="hud" hidden>
+    <div class="tap" id="tap"></div>
+    <header class="top">
+      <div class="host"><div class="av" id="hostAv"></div><div><b id="hostName"></b><small><span id="likeCt">0</span> likes</small></div></div>
+      <div class="pills"><span class="pill live">LIVE <span id="clock">0:00</span></span>
+        <span class="pill views" id="views"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.1 1.5 12c1.2 2.9 5 7 10.5 7s9.3-4.1 10.5-7C21.3 9.1 17.5 5 12 5zm0 11a4 4 0 110-8 4 4 0 010 8z"/></svg><span id="vc">0</span></span></div>
+    </header>
+    <p class="ttl" id="ttl"></p>
+    <div class="banners" id="banners"></div>
+    <div class="hearts" id="hearts"></div>
+    <div id="bigs"></div>
+    <ol class="chat" id="chat" aria-live="off"></ol>
+    <form class="bar" id="bar">
+      <input class="say" id="say" maxlength="80" autocomplete="off" placeholder="Say something to your fans…" aria-label="Chat message">
+      <button class="ib" id="heartBtn" type="button" aria-label="Send hearts"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg></button>
+      <button class="end" id="endBtn" type="button">End Stream</button>
+    </form>
+  </section>
+
+  <div class="count" id="count" hidden></div>
+
+  <section class="sheet" id="sheet" hidden>
+    <div class="card">
+      <h2>Can't reach your camera</h2>
+      <p id="sheetMsg">Your browser said no to the camera.</p>
+      <label class="btn pri" for="file">Use a photo or video instead</label>
+      <input type="file" id="file" accept="image/*,video/*" hidden>
+      <button class="btn" id="noCamBtn" type="button">Go live without camera</button>
+      <button class="btn" id="retryBtn" type="button">Try the camera again</button>
+      <button class="btn" id="cancelBtn" type="button">Cancel</button>
+    </div>
+  </section>
+
+  <section class="stats" id="stats" hidden>
+    <h2>Stream ended</h2>
+    <p class="verdict" id="verdict"></p>
+    <div class="hero"><small>Total viewers</small><b id="sTotal">0</b></div>
+    <div class="tiles" id="tiles"></div>
+    <h3>Top fans</h3>
+    <ol class="fans" id="fans"></ol>
+    <div class="rowbtn"><button class="btn pri" id="againBtn" type="button">Go live again</button><button class="btn" id="homeBtn" type="button">Home</button></div>
+  </section>
+</main>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const rint = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const fmt = n => n < 1000 ? String(Math.round(n)) : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace('.0', '') + 'K' : (n / 1e6).toFixed(1).replace('.0', '') + 'M';
+const comma = n => Math.round(n).toLocaleString();
+
+/* ---------- fake fans ---------- */
+const PRE = ['lil', 'big', 'its', 'captain', 'dj', 'not', 'mega', 'tiny', 'cozy', 'sleepy', 'turbo', 'sir', 'queen', 'just', 'xx', 'the', 'smol', 'chef'];
+const CORE = ['noodle', 'pickle', 'waffle', 'taco', 'panda', 'nugget', 'bean', 'muffin', 'penguin', 'pixel', 'potato', 'dino', 'sprout', 'burrito', 'toast', 'llama', 'mango', 'kiwi', 'gamer', 'otter', 'cupcake', 'bubbles', 'frog', 'comet'];
+const SUF = ['', '', '_', 'xd', 'fan', 'tv', '_irl', 'lol', 'official', 'z'];
+const fanName = () => {
+  const n = (Math.random() < .6 ? pick(PRE) + (Math.random() < .5 ? '_' : '') : '') + pick(CORE) + pick(SUF) + (Math.random() < .5 ? rint(1, 999) : '');
+  return n.replace(/_+$/, '').replace(/^_/, '');
+};
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const paintAv = (el, name) => {
+  const h = hue(name);
+  el.style.background = `linear-gradient(135deg,hsl(${h} 85% 62%),hsl(${(h + 50) % 360} 80% 48%))`;
+  el.textContent = (name.replace(/[^a-z0-9]/gi, '')[0] || '?');
+  return el;
+};
+const avatar = name => paintAv(Object.assign(document.createElement('div'), { className: 'av' }), name);
+const fan = () => {
+  const r = Math.random();
+  return { name: fanName(), tag: r < .06 ? ['MOD', 'mod'] : r < .16 ? ['TOP FAN', 'top'] : ['Lv ' + rint(1, 60), ''] };
+};
+
+const MSGS = [
+  'BRO IS GOATED 🔥', "who's here from TikTok?", 'first time catching you live!! 🙌', 'the vibes are immaculate', 'W stream', 'W W W W W',
+  'hi from Brazil 🇧🇷', 'hello from Canada 🍁', 'waving from the Philippines 👋', 'hi from Germany 🇩🇪', 'my cat is watching too 🐱', 'this is my comfort stream',
+  'lighting is ELITE today', 'ok but the energy tho ⚡', 'can we get a hype train going 🚂', 'chat say hi to the new people 👋', "I'm supposed to be doing homework lol",
+  'LETS GOOOO', 'certified banger stream', '{host} never misses', '{host} say hi to me pls 🥺', "{host} you're carrying my whole week", 'been here since day one 💪',
+  'the main character has arrived', 'clip that 📸', 'someone clip that rn', 'how are you this cool', 'shoutout to the mods 🛡️', 'who else is eating snacks rn 🍿',
+  'came for 5 min, been here an hour', 'the chat is so wholesome today', '10/10 no notes', "drop a 🔥 if you're vibing", 'streaming royalty 👑', "MOM look I'm in the chat",
+  'LMAOOO 😂', 'real', 'facts 💯', 'fr fr', 'this goes hard', 'sending good vibes ✨', 'you deserve a million followers', 'how is this free entertainment',
+  'my day just got so much better', "name a better streamer, I'll wait", 'legend behavior', 'just sent this to my group chat', 'the hair is on point today',
+  'tell us a fun fact!', "what's your favorite snack?", 'pineapple on pizza: yes or no? 🍍', 'hi chat 👋', 'peace and love only ☮️', 'the crowd is going wild 🎉',
+  'turning my volume all the way up 🔊', 'greetings from the night shift 🌙', 'pls never stop streaming', 'who else is watching from bed 🛏️', 'this deserves to be trending',
+  "I'm telling my grandma about you", 'new favorite channel unlocked 🔓', "can you say hi to {fan}? it's their birthday 🎂", 'HYPE HYPE HYPE', 'smiling so big rn 😁',
+  '{host} for president 🗳️', "you're so good at this", 'hi {host}!! 💖', 'the algorithm finally blessed me', 'skipped my nap for this, worth it 😴', 'we love to see it'
+];
+const REPLIES = ['REAL 💯', 'facts', 'LMAOOO 😂', 'W take', 'say it louder 📢', 'agreed!!', '{host} spitting facts', '100%', 'ok this is iconic', 'NO WAY 😭', 'literally same', 'yesss', 'this is why we\'re here', 'quote of the day 📝', 'haha love that', '❤️❤️❤️', 'they noticed the chat!! 😭'];
+const ANSWERS = ['yes!!', 'definitely', '100% yes', 'hmm maybe? 🤔', 'chat says YES', 'no idea but I support you', 'YES YES YES', 'always 🙌'];
+const GIFTS = [['Rose', '🌹', 1, 40], ['Donut', '🍩', 5, 25], ['Party popper', '🎉', 10, 15], ['Rocket', '🚀', 100, 9], ['Crown', '👑', 500, 4], ['Unicorn', '🦄', 1000, 2]];
+const HEARTS = ['#ff2d6f', '#ff7aa8', '#ffd23f', '#3ee0ff', '#a879ff', '#ff8a3d', '#5cf2a0'];
+
+/* ---------- state ---------- */
+let S, timers = [], stream = null, mediaMode = 'none', objUrl = null;
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const host = () => ($('handle').value.trim().replace(/^@/, '') || 'superstar');
+const fill = t => t.replace('{host}', '@' + host()).replace('{fan}', '@' + fanName());
+
+/* ---------- chat ---------- */
+const chat = $('chat');
+function addLine(li) {
+  chat.append(li);
+  while (chat.children.length > 30) chat.firstElementChild.remove();
+}
+function say(f, text, mine) {
+  const li = document.createElement('li');
+  if (mine) li.className = 'mine';
+  const body = document.createElement('div');
+  const who = Object.assign(document.createElement('span'), { className: 'who', textContent: f.name });
+  who.style.color = mine ? '#fff' : `hsl(${hue(f.name)} 90% 72%)`;
+  const tag = Object.assign(document.createElement('span'), { className: 'tag ' + f.tag[1], textContent: f.tag[0] });
+  body.append(tag, who, document.createTextNode(text));
+  li.append(avatar(f.name), body);
+  addLine(li);
+  if (!mine) S.comments++;
+}
+function sys(text) { addLine(Object.assign(document.createElement('li'), { className: 'sys', textContent: text })); }
+function fanMsg() {
+  const r = Math.random();
+  if (r < .1) sys(fanName() + ' joined 👋');
+  else say(fan(), fill(pick(MSGS)));
+}
+
+/* ---------- hearts, gifts, banners ---------- */
+const heartsBox = $('hearts');
+function heart() {
+  if (heartsBox.children.length > 60) return;
+  const d = document.createElement('div');
+  d.className = 'hrt';
+  const s = rand(.7, 1.25);
+  d.style.cssText = `--d:${rand(2.2, 3.6).toFixed(2)}s;--x1:${rand(-30, 10).toFixed(0)}px;--x2:${rand(-50, 15).toFixed(0)}px;--r:${rand(-25, 25).toFixed(0)}deg;--h:${heartsBox.clientHeight}px;width:${30 * s}px;height:${30 * s}px`;
+  d.innerHTML = `<svg viewBox="0 0 24 24"><path fill="${pick(HEARTS)}" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg>`;
+  d.addEventListener('animationend', () => d.remove());
+  heartsBox.append(d);
+}
+const burst = n => { for (let i = 0; i < n; i++) setTimeout(heart, i * 70); };
+function banner(node, cls, ms) {
+  node.classList.add('gb');
+  if (cls) node.classList.add(cls);
+  const box = $('banners');
+  box.append(node);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  setTimeout(() => { node.classList.add('out'); setTimeout(() => node.remove(), 400); }, ms);
+}
+function gift() {
+  const total = GIFTS.reduce((a, g) => a + g[3], 0);
+  let r = rand(0, total), g = GIFTS[0];
+  for (const x of GIFTS) { if ((r -= x[3]) < 0) { g = x; break; } }
+  const f = fan(), n = g[2] >= 100 ? 1 : rint(1, 5);
+  S.gifts += n; S.coins += g[2] * n;
+  S.fans[f.name] = (S.fans[f.name] || 0) + g[2] * n;
+  const b = document.createElement('div');
+  const txt = document.createElement('span');
+  txt.append(Object.assign(document.createElement('b'), { textContent: f.name }), document.createElement('br'), document.createTextNode('sent ' + g[0]));
+  b.append(avatar(f.name), txt, Object.assign(document.createElement('em'), { textContent: g[1] }), Object.assign(document.createElement('strong'), { textContent: 'x' + n }));
+  banner(b, '', 3200);
+  if (g[2] >= 100) {
+    const big = document.createElement('div');
+    big.className = 'big';
+    big.append(Object.assign(document.createElement('div'), { textContent: g[1] }), Object.assign(document.createElement('p'), { textContent: f.name + ' sent a ' + g[0] + '!' }));
+    $('bigs').append(big);
+    setTimeout(() => big.remove(), 2700);
+    burst(12);
+  }
+}
+function raid() {
+  const who = fanName(), amt = rint(400, 4500);
+  S.v += amt; S.total += amt;
+  banner(Object.assign(document.createElement('div'), { textContent: `RAID! ${who} is sending ${comma(amt)} viewers your way 🚨` }), 'raid', 4200);
+  $('views').classList.remove('jump'); void $('views').offsetWidth; $('views').classList.add('jump');
+  burst(20);
+  for (let i = 0; i < 6; i++) setTimeout(() => say(fan(), pick(['RAID HYPE 🚨', 'we came from ' + who + "'s stream!", 'hiii new friends 👋', 'the raid has arrived 🎉', 'WE ARE HERE', 'heard this was the place to be'])), i * 250);
+}
+
+/* ---------- the live loop ---------- */
+function tick() {
+  S.sec++;
+  let d;
+  if (S.sec < 12) d = Math.round(rand(4, 25) * S.sec);
+  else {
+    d = Math.round(S.v * rand(-.035, .05) + rand(-4, 9));
+    if (Math.random() < .03) d -= Math.round(S.v * rand(.08, .2));
+  }
+  S.v = Math.max(3, S.v + d);
+  if (d > 0) S.total += d;
+  S.total += Math.round(S.v * .01);
+  if (S.sec > 15 && Math.random() < .025) raid();
+  S.peak = Math.max(S.peak, S.v);
+  S.likes += Math.round(S.v * rand(.05, .25));
+  if (Math.random() < Math.min(.6, .05 + Math.log10(S.v + 1) * .1)) {
+    const n = 1 + (S.v > 1500 ? rint(0, Math.round(S.v / 800)) : 0);
+    S.followers += n;
+    if (Math.random() < .5) sys(fanName() + (n > 1 ? ` and ${n - 1} others followed you ✨` : ' followed you ✨'));
+  }
+  if (Math.random() < Math.min(.35, .04 + Math.log10(S.v + 1) * .06)) gift();
+  hud();
+}
+function hud() {
+  $('vc').textContent = fmt(S.v);
+  $('likeCt').textContent = fmt(S.likes);
+  const t = Math.floor((Date.now() - S.start) / 1000);
+  $('clock').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+function chatLoop() {
+  fanMsg();
+  timers.push(setTimeout(chatLoop, Math.max(220, 2000 - Math.log10(S.v + 10) * 500) * rand(.4, 1.3)));
+}
+function heartLoop() {
+  if (Math.random() < Math.min(.9, .15 + S.v / 2000)) heart();
+  timers.push(setTimeout(heartLoop, 250));
+}
+
+/* ---------- camera ---------- */
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+  const v = $('cam');
+  v.srcObject = stream; v.classList.add('mirror'); v.hidden = false;
+  await v.play().catch(() => {});
+  setMedia('cam');
+}
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+}
+function setMedia(mode) {
+  mediaMode = mode;
+  $('nocam').hidden = mode !== 'none';
+  if (mode !== 'cam' && mode !== 'video') $('cam').hidden = true;
+  if (mode !== 'image') $('stage').style.backgroundImage = '';
+}
+function resetStage() {
+  stopCamera();
+  const v = $('cam');
+  v.pause(); v.srcObject = null; v.removeAttribute('src'); v.hidden = true;
+  if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+  setMedia('none');
+  $('nocamTxt').textContent = 'Camera off';
+}
+
+/* ---------- flow ---------- */
+async function begin() {
+  store.set('hc-handle', $('handle').value.trim());
+  store.set('hc-title', $('title').value.trim());
+  paintAv($('bigAv'), host());
+  $('goBtn').disabled = true;
+  try { await startCamera(); countdown(); }
+  catch (e) {
+    const framed = window.top !== window;
+    $('sheetMsg').textContent = framed
+      ? 'This preview window blocks cameras. Run Hypecast from your own computer for the real camera, or pick a photo or video below.'
+      : 'Your browser blocked the camera or none was found. Check the camera permission next to the address bar, or pick another option.';
+    $('sheet').hidden = false;
+  }
+  $('goBtn').disabled = false;
+}
+function countdown() {
+  $('sheet').hidden = true; $('start').hidden = true; $('stats').hidden = true;
+  const c = $('count');
+  c.hidden = false;
+  let n = 3;
+  const show = () => {
+    if (!n) { c.hidden = true; goLive(); return; }
+    c.innerHTML = '<span>' + n + '</span>';
+    n--; setTimeout(show, 800);
+  };
+  show();
+}
+function goLive() {
+  S = { v: 0, peak: 0, total: 0, likes: 0, followers: 0, gifts: 0, coins: 0, comments: 0, sec: 0, start: Date.now(), fans: {} };
+  chat.textContent = ''; heartsBox.textContent = ''; $('banners').textContent = '';
+  paintAv($('hostAv'), host());
+  $('hostName').textContent = '@' + host();
+  $('ttl').textContent = $('title').value.trim() || 'just vibing, come say hi';
+  $('hud').hidden = false;
+  sys('You are live! Say hi to your fans 👋');
+  hud();
+  timers.push(setInterval(tick, 1000));
+  chatLoop(); heartLoop();
+}
+function endStream() {
+  timers.forEach(t => { clearTimeout(t); clearInterval(t); });
+  timers = [];
+  resetStage();
+  $('hud').hidden = true;
+  const secs = Math.max(1, Math.round((Date.now() - S.start) / 1000));
+  const p = S.peak;
+  $('verdict').textContent = p < 200 ? 'Every legend starts somewhere, and your fans loved every second.'
+    : p < 1500 ? 'Rising star energy. The chat could not calm down.'
+    : p < 6000 ? 'You broke the internet a little bit. Respect.'
+    : 'Certified legend. Somebody frame this stream.';
+  $('sTotal').textContent = comma(Math.max(S.total, S.peak));
+  const tiles = [['Peak viewers', comma(S.peak), 'cyan'], ['Likes', fmt(S.likes), ''], ['New followers', comma(S.followers), 'cyan'], ['Gifts', comma(S.gifts), 'gold'],
+    ['Comments', comma(S.comments), ''], ['Stream time', Math.floor(secs / 60) + 'm ' + (secs % 60) + 's', ''], ['Fake coins', comma(S.coins), 'gold'], ['Hearts', fmt(S.likes * 3 + 7), '']];
+  $('tiles').innerHTML = tiles.map(t => `<div class="tile ${t[2]}"><small>${t[0]}</small><b>${t[1]}</b></div>`).join('');
+  const top = Object.entries(S.fans).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const fans = $('fans');
+  fans.textContent = '';
+  if (!top.length) fans.append(Object.assign(document.createElement('li'), { textContent: 'Go a little longer next time and the gifts will roll in!' }));
+  top.forEach(([name, coins], i) => {
+    const li = document.createElement('li');
+    li.append(avatar(name), Object.assign(document.createElement('span'), { textContent: ['🥇 ', '🥈 ', '🥉 '][i] + name }), Object.assign(document.createElement('em'), { textContent: comma(coins) + ' coins' }));
+    fans.append(li);
+  });
+  $('stats').hidden = false; $('stats').scrollTop = 0;
+}
+function home() {
+  $('stats').hidden = true; $('sheet').hidden = true; $('start').hidden = false;
+  resetStage(); waiting();
+}
+function waiting() {
+  const box = $('waitAvs');
+  box.textContent = '';
+  for (let i = 0; i < 5; i++) box.append(avatar(fanName()));
+  $('waitTxt').textContent = comma(rint(900, 4800)) + ' fans are waiting';
+  paintAv($('bigAv'), host());
+}
+
+/* ---------- events ---------- */
+$('goBtn').addEventListener('click', begin);
+$('againBtn').addEventListener('click', begin);
+$('homeBtn').addEventListener('click', home);
+$('endBtn').addEventListener('click', endStream);
+$('retryBtn').addEventListener('click', () => { $('sheet').hidden = true; begin(); });
+$('cancelBtn').addEventListener('click', home);
+$('noCamBtn').addEventListener('click', () => { setMedia('none'); $('nocamTxt').textContent = 'Camera shy mode'; countdown(); });
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (objUrl) URL.revokeObjectURL(objUrl);
+  objUrl = URL.createObjectURL(f);
+  if (f.type.startsWith('video')) {
+    const v = $('cam');
+    v.srcObject = null; v.src = objUrl; v.classList.remove('mirror'); v.hidden = false;
+    v.play().catch(() => {});
+    setMedia('video');
+  } else {
+    setMedia('image');
+    $('stage').style.backgroundImage = `url("${objUrl}")`;
+  }
+  e.target.value = '';
+  countdown();
+});
+$('heartBtn').addEventListener('click', () => { burst(6); S.likes += 6; hud(); });
+$('tap').addEventListener('click', () => { burst(3); S.likes += 3; hud(); });
+$('bar').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('say').value.trim();
+  if (!text) return;
+  $('say').value = '';
+  say({ name: host(), tag: ['HOST', 'me'] }, text, true);
+  const pool = text.endsWith('?') ? ANSWERS : REPLIES;
+  for (let i = 0; i < rint(3, 6); i++) setTimeout(() => { if ($('hud').hidden) return; say(fan(), fill(pick(pool))); heart(); }, 400 + i * rand(250, 600));
+});
+$('handle').addEventListener('input', () => paintAv($('bigAv'), host()));
+
+$('handle').value = store.get('hc-handle');
+$('title').value = store.get('hc-title');
+waiting();
+}
+</script>
+</body>
+</html>
