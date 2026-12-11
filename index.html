@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hypecast fake live</title>
-<meta name="claude:search" content="A free, just-for-fun fake live-streaming app. Press Go Live and your camera appears as a stream while a huge crowd of fake fans floods the chat with friendly hype, the viewer count climbs and jumps, and hearts and gifts float up the screen, with sound effects for gifts and raids. End the stream to see fun stats like total viewers, likes and new followers. Similar to live apps on TikTok or Instagram, but everything is pretend.">
+<meta name="claude:search" content="A free, just-for-fun fake live-streaming app. Press Go Live and your camera (or a quick selfie clip you record) appears as a stream while a huge crowd of fake fans floods the chat with friendly hype, the viewer count climbs and jumps, and hearts and gifts float up the screen, with sound effects for gifts and raids. End the stream to see fun stats like total viewers, likes and new followers. Similar to live apps on TikTok or Instagram, but everything is pretend.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
@@ -173,12 +173,14 @@ button:focus-visible,.field:focus-visible{outline:3px solid var(--cyan);outline-
 
   <section class="sheet" id="sheet" hidden>
     <div class="card">
-      <h2>Can't reach your camera</h2>
+      <h2 id="sheetTtl">Can't reach your camera</h2>
       <p id="sheetMsg">Your browser said no to the camera.</p>
-      <label class="btn pri" for="file">Use a photo or video instead</label>
+      <label class="btn pri" for="rec">Record a clip with your camera</label>
+      <input type="file" id="rec" accept="video/*" capture="user" hidden>
+      <label class="btn" for="file">Pick a photo or video</label>
       <input type="file" id="file" accept="image/*,video/*" hidden>
       <button class="btn" id="noCamBtn" type="button">Go live without camera</button>
-      <button class="btn" id="retryBtn" type="button">Try the camera again</button>
+      <button class="btn" id="retryBtn" type="button">Try the live camera again</button>
       <button class="btn" id="cancelBtn" type="button">Cancel</button>
     </div>
   </section>
@@ -442,9 +444,10 @@ async function begin() {
   try { await startCamera(); countdown(); }
   catch (e) {
     const framed = window.top !== window;
+    $('sheetTtl').textContent = framed ? 'Record your stream' : "Can't reach your camera";
     $('sheetMsg').textContent = framed
-      ? 'This preview window blocks cameras. Run Hypecast from your own computer for the real camera, or pick a photo or video below.'
-      : 'Your browser blocked the camera or none was found. Check the camera permission next to the address bar, or pick another option.';
+      ? "This page can't open a live camera. Tap below to film a quick selfie clip, and it plays as your stream while the fans go wild."
+      : 'Your browser blocked the camera or none was found. Check the camera permission next to the address bar, or record a clip instead.';
     $('sheet').hidden = false;
   }
   $('goBtn').disabled = false;
@@ -519,12 +522,12 @@ $('endBtn').addEventListener('click', endStream);
 $('retryBtn').addEventListener('click', () => { $('sheet').hidden = true; begin(); });
 $('cancelBtn').addEventListener('click', home);
 $('noCamBtn').addEventListener('click', () => { setMedia('none'); $('nocamTxt').textContent = 'Camera shy mode'; countdown(); });
-$('file').addEventListener('change', e => {
+function useFile(e) {
   const f = e.target.files[0];
   if (!f) return;
   if (objUrl) URL.revokeObjectURL(objUrl);
   objUrl = URL.createObjectURL(f);
-  if (f.type.startsWith('video')) {
+  if (f.type.startsWith('video') || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name)) {
     const v = $('cam');
     v.srcObject = null; v.src = objUrl; v.classList.remove('mirror'); v.hidden = false;
     v.play().catch(() => {});
@@ -535,7 +538,9 @@ $('file').addEventListener('change', e => {
   }
   e.target.value = '';
   countdown();
-});
+}
+$('file').addEventListener('change', useFile);
+$('rec').addEventListener('change', useFile);
 $('heartBtn').addEventListener('click', () => { burst(6); S.likes += 6; hud(); });
 $('tap').addEventListener('click', () => { burst(3); S.likes += 3; hud(); });
 $('bar').addEventListener('submit', e => {
