@@ -6,20 +6,18 @@ Press **End Stream** to see your stats: total viewers, peak, likes, new follower
 
 Everything is fake and free: no sign-up, no payments, no server. The video never leaves your computer.
 
-## How to run it
+## How to run it (on localhost, with your camera)
 
-It's a single file, `index.html`. No installs needed.
+You need Python, which the start files use to run a tiny local web server.
+Macs and Linux usually have it already. On Windows, get it free from https://www.python.org/downloads/ or the Microsoft Store.
 
-**Option A: double-click**
-1. Download or clone this repo.
-2. Double-click `index.html` to open it in Chrome, Edge or Firefox.
-3. Type your name, press **Go Live**, and click **Allow** when the browser asks for the camera.
-
-**Option B: tiny local server** (use this if the camera doesn't turn on with option A)
-1. Open a terminal in this folder.
-2. Run `python3 -m http.server 8000` (on Windows: `py -m http.server 8000`).
-3. Open http://localhost:8000 in your browser.
-4. Press **Go Live** and allow the camera. Press Ctrl+C in the terminal to stop the server.
+1. Download this repo: on GitHub, press **Code**, then **Download ZIP**, and unzip it. Or use `git clone`.
+2. Start it:
+   - **Mac:** double-click `start-mac.command`. If macOS says it can't be opened, right-click it, choose **Open**, then **Open** again.
+   - **Windows:** double-click `start-windows.bat`. If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**.
+   - **Any computer, by hand:** open a terminal in this folder and run `python3 -m http.server 8000` (on Windows: `py -m http.server 8000`), then open http://localhost:8000.
+3. Your browser opens http://localhost:8000. Type your name, press **Go Live**, and click **Allow** for the camera.
+4. Leave the black terminal window open while you stream. Close it (or press Ctrl+C) to stop the server.
 
 Browsers only allow the camera on `localhost`, local files or `https://` pages.
 If the camera is blocked, the app lets you stream with a photo or video from your device, or in "camera shy" mode.
